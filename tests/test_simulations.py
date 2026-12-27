@@ -149,7 +149,6 @@ def test_every_catalog_attack_runs_and_reports(attack_id):
 # as a reminder to delete its entry here and keep the test as a normal check.
 KNOWN_OPEN = {
     'database_swap': '/verify does not compare the stored fingerprint with the signed one',
-    'two_factor_takeover': '/auth/setup-2fa trusts the user_id sent by the browser',
 }
 
 @pytest.mark.parametrize('attack_id', [

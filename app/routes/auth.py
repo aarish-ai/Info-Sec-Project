@@ -216,12 +216,21 @@ def setup_2fa():
         flash('2FA verification code is required', 'danger')
         return render_template('auth/setup_2fa.html', totp_secret=session.get('pending_totp_secret', '')), 400
 
-    user_id = data.get('user_id') or session.get('pending_user_id') or session.get('user_id')
-    if not user_id:
+    session_user_id = session.get('pending_user_id') or session.get('user_id')
+    if not session_user_id:
         if _wants_json():
             return jsonify({'error': 'No pending user registration or session found'}), 400
         flash('No pending user registration or session found', 'danger')
         return redirect(url_for('auth.register'))
+
+    requested_user_id = data.get('user_id')
+    if requested_user_id is not None and str(requested_user_id) != str(session_user_id):
+        if _wants_json():
+            return jsonify({'error': 'Forbidden: 2FA setup is bound to the registering session'}), 403
+        flash('2FA setup must match your active registration session.', 'danger')
+        return redirect(url_for('auth.register'))
+
+    user_id = session_user_id
 
     db = get_db()
     cursor = db.cursor()
@@ -233,7 +242,7 @@ def setup_2fa():
         flash('User not found', 'danger')
         return redirect(url_for('auth.register'))
 
-    totp_secret = session.get('pending_totp_secret') or user['totp_secret']
+    totp_secret = user['totp_secret']
 
     if not verify_totp_code(totp_secret, code):
         if _wants_json():
