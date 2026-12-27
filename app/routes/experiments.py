@@ -31,7 +31,7 @@ def simulations_dashboard():
     """
     Security Attack Simulation Dashboard.
     Interactive academic laboratory allowing evaluators and students to execute
-    6 controlled attacks and observe real-time cryptographic defense countermeasures.
+    controlled attacks and observe real-time cryptographic defense countermeasures.
     """
     attacks = list(ATTACK_CATALOG.values())
     if _wants_json():

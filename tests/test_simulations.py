@@ -134,16 +134,31 @@ def test_simulate_ciphertext_bitflip():
             owner_private_enc_key_pem=keys['encryption_private_pem']
         )
 
-def test_run_named_attack_simulation_all_catalog():
-    """Verify all 6 attacks in the catalog run cleanly and report BLOCKED / DETECTED."""
-    assert len(ATTACK_CATALOG) == 6
-    for attack_id in ATTACK_CATALOG:
-        res = run_named_attack_simulation(attack_id)
-        assert res['success'] is True
-        assert res['attack_name'] == attack_id
-        assert res['status'] in ('BLOCKED', 'DETECTED')
-        assert 'diagnostic_log' in res
-        assert 'cryptographic_defense' in res
+@pytest.mark.parametrize('attack_id', ATTACK_CATALOG)
+def test_every_catalog_attack_runs_and_reports(attack_id):
+    """Every attack runs cleanly and gives the page everything it shows."""
+    res = run_named_attack_simulation(attack_id)
+    assert res['success'] is True
+    assert res['attack_name'] == attack_id
+    assert res['title'] and res['owasp']
+    assert res['status'] in ('BLOCKED', 'DETECTED', 'VULNERABLE')
+    assert 'diagnostic_log' in res
+    assert 'cryptographic_defense' in res
+
+# Weaknesses the app still has. strict=True makes the test run fail as soon as one is fixed,
+# as a reminder to delete its entry here and keep the test as a normal check.
+KNOWN_OPEN = {
+    'database_swap': '/verify does not compare the stored fingerprint with the signed one',
+    'two_factor_takeover': '/auth/setup-2fa trusts the user_id sent by the browser',
+}
+
+@pytest.mark.parametrize('attack_id', [
+    pytest.param(a, marks=pytest.mark.xfail(reason=KNOWN_OPEN[a], raises=AssertionError, strict=True))
+    if a in KNOWN_OPEN else a
+    for a in ATTACK_CATALOG
+])
+def test_attack_is_stopped(attack_id):
+    assert run_named_attack_simulation(attack_id)['status'] in ('BLOCKED', 'DETECTED')
 
 def test_experiments_routes(client):
     """Verify /experiments renders dashboard and /experiments/run/<name> executes attacks."""

@@ -13,6 +13,7 @@ from app.core.hashing import compute_streamed_sha256, compute_phash, compute_pha
 from app.core.key_management import generate_user_key_pairs
 from app.core.signatures import build_canonical_manifest, sign_manifest, verify_manifest_signature
 from app.core.ciphers import encrypt_media_envelope, decrypt_media_envelope
+from experiments.live_attacks import LIVE_ATTACKS
 
 # ==============================================================================
 # Standalone Attack Simulation Primitives (Task 23)
@@ -181,6 +182,20 @@ ATTACK_CATALOG: Dict[str, Dict[str, str]] = {
         'owasp': 'A02:2021 – Cryptographic Failures',
         'description': 'Disk attacker flips a single bit in the stored ciphertext or authentication tag.',
         'target': 'AES-256-GCM AEAD Tag Authentication'
+    },
+    'database_swap': {
+        'id': 'database_swap',
+        'title': 'Dishonest Admin Database Swap',
+        'owasp': 'A08:2021 – Software and Data Integrity Failures',
+        'description': 'Someone with database access changes the stored fingerprint so a fake photo matches it.',
+        'target': 'Public verification page (/verify)'
+    },
+    'two_factor_takeover': {
+        'id': 'two_factor_takeover',
+        'title': '2FA Account Takeover',
+        'owasp': 'A07:2021 – Identification and Authentication Failures',
+        'description': "Attacker completes 2FA setup with their own code but another user's ID.",
+        'target': '2FA setup (/auth/setup-2fa)'
     }
 }
 
@@ -196,6 +211,15 @@ def run_named_attack_simulation(attack_name: str) -> Dict[str, Any]:
         }
 
     meta = ATTACK_CATALOG[attack_name]
+
+    if attack_name in LIVE_ATTACKS:
+        return {
+            'success': True,
+            'attack_name': attack_name,
+            'title': meta['title'],
+            'owasp': meta['owasp'],
+            **LIVE_ATTACKS[attack_name]()
+        }
 
     if attack_name == 'pixel_tampering':
         # Generate genuine sample image with visual features

@@ -2,6 +2,7 @@ import io
 import pyotp
 import pytest
 from app.database.db import get_db
+from tests.helpers import make_png
 
 def _register_and_login(client, username, role="User"):
     res = client.post('/auth/register', json={
@@ -103,7 +104,7 @@ def test_secure_mode_idor_dual_behavior(client, app):
     """
     # 1. User A uploads private image
     user_a_id = _register_and_login(client, "alice_idor", role="User")
-    png_data = b'\x89PNG\r\n\x1a\n' + b'SENSITIVE_INVESTIGATION_DOC' * 5
+    png_data = make_png()
     upload_res = client.post(
         '/media/upload',
         data={'file': (io.BytesIO(png_data), 'alice_private.png')},

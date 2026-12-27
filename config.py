@@ -13,5 +13,11 @@ class Config:
     ALLOWED_MIME_TYPES = {
         'image/jpeg', 'image/png', 'video/mp4', 'video/quicktime'
     }
+    # Per client address and endpoint: at most RATE_LIMIT_MAX POSTs every RATE_LIMIT_WINDOW seconds
+    RATE_LIMIT_MAX = 10
+    RATE_LIMIT_WINDOW = 60
+    RATE_LIMITED_ENDPOINTS = {
+        'auth.login', 'auth.register', 'auth.setup_2fa', 'media.upload', 'verify.verify'
+    }
     # Dynamic demonstration switch for OWASP Top 10 Before/After viva demo
     SECURE_MODE = True

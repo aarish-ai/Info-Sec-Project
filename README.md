@@ -55,10 +55,10 @@ Open your browser and navigate to: **`http://127.0.0.1:5000/`**
 
 ## 3. Automated Test Suite & Security Verification
 
-MediaGuard is verified with 100% test pass rate across 105 automated tests and real-browser automation:
+MediaGuard has an automated test suite and real-browser automation. Two tests are marked as expected failures: they record known open weaknesses (`database_swap` and `two_factor_takeover`).
 
 ```bash
-# Run all 105 unit and integration tests
+# Run all unit and integration tests
 python -m pytest tests/ -v
 
 # Run dependency vulnerability audit (0 CVEs)
@@ -95,7 +95,12 @@ Follow this 5-minute flow during evaluation with Ms. Hirra Anwar:
    - Show how an IDOR or SQLi attack succeeds in vulnerable mode.
    - Toggle back to True -> Show the exact same attack blocked with `403 Forbidden` and parameterized query defense.
 6. **Attack Simulation Lab (`/experiments`):**
-   - Trigger any of the 6 attack simulations (Pixel Tampering, File Replacement, Signature Forgery, Wrong Key, Unauthorized Decryption, Bit-Flipping) and watch the diagnostic console output the cryptographic mitigation.
+   - Trigger any of the 8 attack simulations and read the result in the console. Six are stopped: Pixel Tampering, File Replacement, Signature Forgery, Wrong Key, Unauthorized Decryption and Bit-Flipping.
+   - **Database Swap** and **2FA Takeover** attack a temporary copy of the real app and currently report `VULNERABLE`. They switch to `BLOCKED` once those weaknesses are fixed.
+
+7. **Upload Defences (`/media/upload`, `/verify`):**
+   - Rename a program to `photo.jpg` and upload it: refused with `SECURE_MODE` on, accepted with it off.
+   - Send more than 10 requests in a minute to login, registration, 2FA setup, upload or verify: the extra ones get `429 Too Many Requests`.
 
 ---
 
