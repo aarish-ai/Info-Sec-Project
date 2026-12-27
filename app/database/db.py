@@ -49,7 +49,10 @@ def migrate_db(conn: sqlite3.Connection) -> None:
     if 'court_signed_at' not in media_cols:
         conn.execute("ALTER TABLE media ADD COLUMN court_signed_at TIMESTAMP")
     if 'cosign_status' not in media_cols:
-        conn.execute("ALTER TABLE media ADD COLUMN cosign_status TEXT NOT NULL DEFAULT 'PENDING_COURT'")
+        conn.execute(
+            "ALTER TABLE media ADD COLUMN cosign_status TEXT NOT NULL DEFAULT 'PENDING_COURT' "
+            "CHECK(cosign_status IN ('PENDING_COURT', 'CO_SIGNED'))"
+        )
 
     vh_cols = {row['name'] for row in conn.execute("PRAGMA table_info(verification_history)").fetchall()}
     if 'court_signature_valid' not in vh_cols:

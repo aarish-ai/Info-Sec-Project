@@ -4,6 +4,13 @@ from reportlab.lib.pagesizes import letter
 from reportlab.lib import colors
 from reportlab.lib.units import inch
 from reportlab.lib.styles import getSampleStyleSheet, ParagraphStyle
+from flask import current_app, has_app_context
+from config import Config
+from app.core.court_cosign import (
+    load_pinned_court_public_key,
+    verify_court_signature,
+    verify_manifest_column_binding,
+)
 from reportlab.platypus import (
     SimpleDocTemplate,
     Paragraph,
@@ -162,6 +169,39 @@ def generate_verification_certificate_pdf(media_record: dict, base_url: str) -> 
     sha256_str = str(media_record.get('sha256_hash', 'N/A'))
     phash_str = str(media_record.get('phash', 'N/A'))
 
+    # Cryptographically verify Court Authority co-signature instead of trusting mutable cosign_status flag
+    court_lock_text = "PENDING COURT CO-SIGNATURE"
+    court_lock_color = colors.HexColor("#F59E0B")
+    court_sig = media_record.get('court_signature')
+    if court_sig:
+        try:
+            key_path = (
+                current_app.config.get('COURT_PUBLIC_KEY_PATH', Config.COURT_PUBLIC_KEY_PATH)
+                if has_app_context()
+                else Config.COURT_PUBLIC_KEY_PATH
+            )
+            court_pub_pem = load_pinned_court_public_key(key_path)
+            binding_ok, _ = verify_manifest_column_binding(media_record)
+            if binding_ok and verify_court_signature(
+                media_record.get('registration_manifest', ''),
+                court_sig,
+                court_pub_pem,
+            ):
+                court_lock_text = "SEALED (External Court RSA-PSS Verified)"
+                court_lock_color = success_color
+            else:
+                court_lock_text = "INVALID COURT CO-SIGNATURE"
+                court_lock_color = colors.HexColor("#EF4444")
+        except FileNotFoundError:
+            court_lock_text = "UNVERIFIED (Court Public Key Missing)"
+            court_lock_color = colors.HexColor("#F59E0B")
+
+    court_badge_style = ParagraphStyle(
+        'CourtStatusBadge',
+        parent=badge_style,
+        textColor=court_lock_color,
+    )
+
     table_data = [
         [
             Paragraph("Certificate / Media ID", label_style),
@@ -197,12 +237,7 @@ def generate_verification_certificate_pdf(media_record: dict, base_url: str) -> 
         ],
         [
             Paragraph("Two-Person Lock (Court Co-Sign)", label_style),
-            Paragraph(
-                "SEALED (External Court RSA-PSS Verified)"
-                if media_record.get('cosign_status') == 'CO_SIGNED'
-                else "PENDING COURT CO-SIGNATURE",
-                badge_style
-            )
+            Paragraph(court_lock_text, court_badge_style)
         ]
     ]
 

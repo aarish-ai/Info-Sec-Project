@@ -2,7 +2,11 @@ from datetime import datetime, timezone
 from flask import Blueprint, request, jsonify, session, render_template, flash, redirect, url_for, current_app
 from app.database.db import get_db
 from app.routes.auth import login_required
-from app.core.court_cosign import load_pinned_court_public_key, verify_court_signature
+from app.core.court_cosign import (
+    load_pinned_court_public_key,
+    verify_court_signature,
+    verify_manifest_column_binding,
+)
 from app.core.audit_chain import append_audit_log
 
 court_bp = Blueprint("court", __name__, url_prefix="/court")
@@ -63,13 +67,20 @@ def submit_cosign(media_id: str):
     """
     db = get_db()
     row = db.execute(
-        "SELECT media_id, original_filename, registration_manifest, cosign_status FROM media WHERE media_id = ?",
+        "SELECT media_id, original_filename, sha256_hash, registration_manifest, cosign_status FROM media WHERE media_id = ?",
         (media_id,),
     ).fetchone()
     if not row:
         if _wants_json():
             return jsonify({"error": "Media asset not found"}), 404
         flash("Media asset not found.", "danger")
+        return redirect(url_for("court.cosign_portal"))
+
+    binding_ok, _ = verify_manifest_column_binding(dict(row))
+    if not binding_ok:
+        if _wants_json():
+            return jsonify({"error": "Manifest does not match database record; refusing to co-sign"}), 400
+        flash("Manifest integrity check failed against database record.", "danger")
         return redirect(url_for("court.cosign_portal"))
 
     payload = request.get_json(silent=True) or {}
@@ -109,7 +120,6 @@ def submit_cosign(media_id: str):
         details=f"Two-Person Lock sealed for {row['original_filename']} (ID: {media_id})",
         ip_address=request.remote_addr or "127.0.0.1",
     )
-    db.commit()
 
     if _wants_json():
         return jsonify({

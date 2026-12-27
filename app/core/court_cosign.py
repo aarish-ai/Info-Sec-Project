@@ -47,6 +47,9 @@ def verify_manifest_column_binding(record: dict) -> Tuple[bool, Optional[str]]:
     except (KeyError, TypeError, json.JSONDecodeError):
         return False, None
 
+    if not isinstance(manifest_data, dict):
+        return False, None
+
     manifest_media_id = str(manifest_data.get("media_id", ""))
     manifest_sha256 = str(manifest_data.get("sha256_hash", "")).lower()
     col_media_id = str(record.get("media_id", ""))

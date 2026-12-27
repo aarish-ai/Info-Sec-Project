@@ -17,7 +17,7 @@ class Config:
     RATE_LIMIT_MAX = 10
     RATE_LIMIT_WINDOW = 60
     RATE_LIMITED_ENDPOINTS = {
-        'auth.login', 'auth.register', 'auth.setup_2fa', 'media.upload', 'verify.verify'
+        'auth.login', 'auth.register', 'auth.setup_2fa', 'media.upload', 'verify.verify', 'court.submit_cosign'
     }
     # External Two-Person Lock (Court Authority) Trust Anchor (pinned outside SQLite)
     COURT_PUBLIC_KEY_PATH = Path(

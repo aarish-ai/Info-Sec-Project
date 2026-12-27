@@ -272,3 +272,73 @@ def test_court_ui_and_db_admin_attack_simulation(client, app):
     assert sim_res.status_code == 200
     sim_data = sim_res.get_json()
     assert sim_data["status"] == "BLOCKED"
+
+
+def test_verify_manifest_column_binding_rejects_non_dict_json():
+    for bad in ("[]", "null", "123", '"hello"'):
+        ok, bound = verify_manifest_column_binding({
+            "media_id": "m1",
+            "sha256_hash": "a" * 64,
+            "registration_manifest": bad,
+        })
+        assert ok is False
+        assert bound is None
+
+
+def test_pdf_certificate_does_not_trust_cosign_status_flag_alone(app, court_keys_dir):
+    import re
+    import zlib
+    from app.core.certificate import generate_verification_certificate_pdf
+
+    def _pdf_text(pdf_bytes: bytes) -> str:
+        import base64
+        chunks = []
+        for match in re.finditer(rb"stream\r?\n(.*?)\r?\n?endstream", pdf_bytes, re.DOTALL):
+            raw = match.group(1)
+            for data in (raw,):
+                try:
+                    decoded = base64.a85decode(data, adobe=True) if data.endswith(b"~>") else data
+                    chunks.append(zlib.decompress(decoded).decode("latin-1", errors="ignore"))
+                except Exception:
+                    try:
+                        chunks.append(zlib.decompress(data).decode("latin-1", errors="ignore"))
+                    except Exception:
+                        chunks.append(data.decode("latin-1", errors="ignore"))
+        return "\n".join(chunks)
+
+    manifest = build_canonical_manifest(
+        media_id="cert-flag-test",
+        owner_id=1,
+        filename="evidence.png",
+        file_size=100,
+        mime_type="image/png",
+        sha256_hash="a" * 64,
+        phash="0" * 16,
+        timestamp_utc="2026-12-27 10:00:00",
+    )
+
+    # DB admin flips cosign_status to CO_SIGNED without a real court_signature
+    forged_record = {
+        "media_id": "cert-flag-test",
+        "owner_username": "alice",
+        "original_filename": "evidence.png",
+        "file_size": 100,
+        "file_type": "image/png",
+        "sha256_hash": "a" * 64,
+        "phash": "0" * 16,
+        "registration_timestamp": "2026-12-27 10:00:00",
+        "cosign_status": "CO_SIGNED",
+        "court_signature": None,
+        "registration_manifest": manifest,
+    }
+    with app.app_context():
+        forged_pdf = generate_verification_certificate_pdf(forged_record, "https://example.test")
+    assert "PENDING COURT CO-SIGNATURE" in _pdf_text(forged_pdf)
+    assert "SEALED" not in _pdf_text(forged_pdf)
+
+    # Genuine Court signature verifies and shows SEALED
+    real_sig = bytes.fromhex(sign_manifest_offline(manifest, court_keys_dir["private_path"]))
+    forged_record["court_signature"] = real_sig
+    with app.app_context():
+        valid_pdf = generate_verification_certificate_pdf(forged_record, "https://example.test")
+    assert "SEALED" in _pdf_text(valid_pdf)
