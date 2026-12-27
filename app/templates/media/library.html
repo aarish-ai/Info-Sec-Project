@@ -53,6 +53,7 @@
             <th>Payload Size</th>
             <th>Cryptographic Digest (SHA-256)</th>
             <th>Perceptual Hash</th>
+            <th>Lock Status</th>
             <th>Timestamp (UTC)</th>
             <th>Actions</th>
           </tr>
@@ -84,6 +85,13 @@
               <td>
                 <code class="phash-badge font-mono">{{ item.phash }}</code>
               </td>
+              <td>
+                {% if item.cosign_status == 'CO_SIGNED' %}
+                  <span class="badge-status badge-authentic font-mono">[2P-LOCKED]</span>
+                {% else %}
+                  <span class="badge-status badge-warning font-mono">[PENDING COURT]</span>
+                {% endif %}
+              </td>
               <td class="font-mono text-xs text-dim">{{ item.registration_timestamp }}</td>
               <td>
                 <div class="action-buttons-tactical flex-row gap-xs items-center">
@@ -92,6 +100,7 @@
                   {% endif %}
                   <a href="/media/{{ item.media_id }}/download" class="btn btn-outline btn-sm" title="Decrypt and Download Original Payload">[DECRYPT]</a>
                   <a href="/media/{{ item.media_id }}/certificate" class="btn btn-primary btn-sm" title="Export Official PDF Provenance Certificate">[CERT]</a>
+                  <a href="/court" class="btn btn-secondary btn-sm" title="Court Two-Person Lock Co-Signing">[CO-SIGN]</a>
                   <a href="/verify?cert_id={{ item.media_id }}" class="btn btn-secondary btn-sm" title="Verify Integrity in Public Portal">[VERIFY]</a>
                 </div>
               </td>

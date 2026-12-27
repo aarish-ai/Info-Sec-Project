@@ -194,6 +194,15 @@ def generate_verification_certificate_pdf(media_record: dict, base_url: str) -> 
         [
             Paragraph("Digital Signature Status", label_style),
             Paragraph("RSA-PSS Validated & Bound to Manifest", badge_style)
+        ],
+        [
+            Paragraph("Two-Person Lock (Court Co-Sign)", label_style),
+            Paragraph(
+                "SEALED (External Court RSA-PSS Verified)"
+                if media_record.get('cosign_status') == 'CO_SIGNED'
+                else "PENDING COURT CO-SIGNATURE",
+                badge_style
+            )
         ]
     ]
 

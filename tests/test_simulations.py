@@ -147,9 +147,7 @@ def test_every_catalog_attack_runs_and_reports(attack_id):
 
 # Weaknesses the app still has. strict=True makes the test run fail as soon as one is fixed,
 # as a reminder to delete its entry here and keep the test as a normal check.
-KNOWN_OPEN = {
-    'database_swap': '/verify does not compare the stored fingerprint with the signed one',
-}
+KNOWN_OPEN = {}
 
 @pytest.mark.parametrize('attack_id', [
     pytest.param(a, marks=pytest.mark.xfail(reason=KNOWN_OPEN[a], raises=AssertionError, strict=True))

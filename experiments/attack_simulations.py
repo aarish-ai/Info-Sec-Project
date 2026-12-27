@@ -196,6 +196,13 @@ ATTACK_CATALOG: Dict[str, Dict[str, str]] = {
         'owasp': 'A07:2021 – Identification and Authentication Failures',
         'description': "Attacker completes 2FA setup with their own code but another user's ID.",
         'target': '2FA setup (/auth/setup-2fa)'
+    },
+    'db_admin_key_swap': {
+        'id': 'db_admin_key_swap',
+        'title': 'Bribed DB Admin Photo & Key Swap',
+        'owasp': 'A08:2021 – Software and Data Integrity Failures',
+        'description': 'A bribed database admin swaps the photo, manifest, signature, and Police public key inside SQLite.',
+        'target': 'Two-Person Lock (Pinned External Court RSA-PSS Key)'
     }
 }
 
@@ -461,6 +468,73 @@ def run_named_attack_simulation(attack_name: str) -> Dict[str, Any]:
                 f"[ATTACK] Injected 1-bit flip into encrypted ciphertext block on disk.\n"
                 f"[DEFENSE] AES-256-GCM AEAD Tag Authentication: FAILED (cryptography.exceptions.InvalidTag)\n"
                 f"[DEFENSE] Decryption aborted: Corrupted payload halted with zero plaintext leakage."
+            )
+        }
+
+    elif attack_name == 'db_admin_key_swap':
+        import tempfile
+        from pathlib import Path
+        from court_authority.court_tool import generate_court_keypair, sign_manifest_offline
+        from app.core.court_cosign import load_pinned_court_public_key, verify_court_signature
+
+        with tempfile.TemporaryDirectory(prefix='mediaguard_court_sim_') as tmpdir:
+            priv_path = Path(tmpdir) / 'court_private.pem'
+            pub_path = Path(tmpdir) / 'court_public.pem'
+            generate_court_keypair(priv_path, pub_path)
+            pinned_court_pub = load_pinned_court_public_key(pub_path)
+
+            police_keys = generate_user_key_pairs(key_size=2048)
+            orig_manifest = build_canonical_manifest(
+                media_id="evidence-court-001",
+                owner_id=1,
+                filename="crime_scene.png",
+                file_size=4096,
+                mime_type="image/png",
+                sha256_hash="11" * 32,
+                phash="aaaabbbbccccdddd",
+                timestamp_utc="2026-12-27 10:00:00"
+            )
+            court_sig = bytes.fromhex(sign_manifest_offline(orig_manifest, priv_path))
+
+            # Bribed DB admin generates attacker key pair and replaces photo, manifest, sig, AND police public key
+            attacker_keys = generate_user_key_pairs(key_size=2048)
+            fake_manifest = build_canonical_manifest(
+                media_id="evidence-court-001",
+                owner_id=1,
+                filename="crime_scene.png",
+                file_size=4096,
+                mime_type="image/png",
+                sha256_hash="ff" * 32,
+                phash="0000111122223333",
+                timestamp_utc="2026-12-27 10:00:00"
+            )
+            attacker_sig = sign_manifest(fake_manifest, attacker_keys['signing_private_pem'])
+
+            police_sig_valid = verify_manifest_signature(fake_manifest, attacker_sig, attacker_keys['signing_public_pem'])
+            court_sig_valid = verify_court_signature(fake_manifest, court_sig, pinned_court_pub)
+            blocked = (court_sig_valid is False)
+
+        return {
+            'success': True,
+            'attack_name': attack_name,
+            'title': meta['title'],
+            'owasp': meta['owasp'],
+            'status': 'BLOCKED' if blocked else 'VULNERABLE',
+            'cryptographic_defense': 'Two-Person Lock: Domain-Separated External Court RSA-PSS Key Pinned Outside SQLite',
+            'details': {
+                'police_sig_valid': police_sig_valid,
+                'court_sig_valid': court_sig_valid,
+                'blocked': blocked,
+                'diagnosis': (
+                    'Single-key check was fooled after swapping both the media record and Police public key, '
+                    'but verification against the pinned external Court public key failed and blocked the forgery.'
+                )
+            },
+            'diagnostic_log': (
+                f"[SIMULATION] Evidence co-signed by Police and offline Court Authority (domain-separated RSA-PSS).\n"
+                f"[ATTACK] Bribed DB admin swapped photo, manifest, signature, AND Police public key inside SQLite.\n"
+                f"[RESULT] Single-key Police RSA-PSS check: {'VALID (FOOLED)' if police_sig_valid else 'INVALID'}\n"
+                f"[DEFENSE] External Court RSA-PSS check (pinned outside DB): {'VALID' if court_sig_valid else 'INVALID — FORGERY BLOCKED'}"
             )
         }
 

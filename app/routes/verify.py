@@ -15,6 +15,11 @@ from app.database.db import get_db
 from app.core.hashing import compute_streamed_sha256, compute_phash, compute_phash_distance
 from app.core.signatures import verify_manifest_signature
 from app.core.validators import validate_upload
+from app.core.court_cosign import (
+    load_pinned_court_public_key,
+    verify_court_signature,
+    verify_manifest_column_binding,
+)
 
 verify_bp = Blueprint('verify', __name__, url_prefix='/verify')
 
@@ -106,23 +111,46 @@ def verify():
     submitted_sha256 = compute_streamed_sha256(file_storage)
     submitted_phash = compute_phash(file_storage)
 
-    # 3. Dual-Check Verification
-    # Check 1: File integrity
-    hash_match = (submitted_sha256.lower() == record['sha256_hash'].lower())
+    # 3. Triple-Check Verification
+    # Check 0: Manifest-to-DB-column binding (blocks sha256_hash column-only tampering)
+    binding_valid, manifest_sha256 = verify_manifest_column_binding(dict(record))
 
-    # Check 2: Provenance authenticity & manifest signature
-    signature_valid = verify_manifest_signature(
+    # Check 1: File integrity against the signed manifest SHA-256
+    hash_match = binding_valid and (submitted_sha256.lower() == manifest_sha256.lower())
+
+    # Check 2: Police / Registrar RSA-PSS signature
+    signature_valid = binding_valid and verify_manifest_signature(
         canonical_manifest=record['registration_manifest'],
         signature=record['digital_signature'],
         public_signing_key_pem=record['public_signing_key']
     )
 
+    # Check 3: External Court Authority domain-separated RSA-PSS co-signature (pinned outside DB)
+    has_court_sig = bool(record['court_signature'])
+    court_signature_valid = False
+    if has_court_sig:
+        try:
+            court_pub_pem = load_pinned_court_public_key(current_app.config['COURT_PUBLIC_KEY_PATH'])
+            court_signature_valid = binding_valid and verify_court_signature(
+                canonical_manifest=record['registration_manifest'],
+                court_signature=record['court_signature'],
+                public_key_pem=court_pub_pem,
+            )
+        except FileNotFoundError:
+            court_signature_valid = False
+
+    require_cosign = bool(current_app.config.get('REQUIRE_COURT_COSIGN', True))
+    cosign_status = 'CO_SIGNED' if (has_court_sig and court_signature_valid) else 'PENDING_COURT'
+    two_person_locked = bool(signature_valid and court_signature_valid)
+
     # Diagnostic Check: Perceptual Hash distance
     phash_distance = compute_phash_distance(record['phash'], submitted_phash)
 
     # 4. Synthesize Final Verdict
-    if not signature_valid:
+    if not binding_valid or not signature_valid or (has_court_sig and not court_signature_valid):
         verdict = 'INVALID_SIGNATURE'
+    elif require_cosign and not has_court_sig:
+        verdict = 'PENDING_COURT'
     elif hash_match:
         verdict = 'AUTHENTIC'
     else:
@@ -136,9 +164,9 @@ def verify():
         """
         INSERT INTO verification_history (
             media_id, verifier_user_id, uploaded_filename, submitted_sha256,
-            submitted_phash, hash_match, signature_valid, phash_distance,
+            submitted_phash, hash_match, signature_valid, court_signature_valid, phash_distance,
             overall_status, verification_timestamp
-        ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+        ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
         """,
         (
             record['media_id'],
@@ -148,6 +176,7 @@ def verify():
             submitted_phash,
             1 if hash_match else 0,
             1 if signature_valid else 0,
+            1 if court_signature_valid else 0,
             phash_distance if phash_distance >= 0 else None,
             verdict,
             timestamp_str
@@ -167,6 +196,9 @@ def verify():
             'submitted_phash': submitted_phash,
             'hash_match': hash_match,
             'signature_valid': signature_valid,
+            'court_signature_valid': court_signature_valid,
+            'cosign_status': cosign_status,
+            'two_person_locked': two_person_locked,
             'phash_distance': phash_distance,
             'registration_timestamp': str(record['registration_timestamp']),
             'verification_timestamp': timestamp_str
@@ -182,6 +214,9 @@ def verify():
         submitted_phash=submitted_phash,
         hash_match=hash_match,
         signature_valid=signature_valid,
+        court_signature_valid=court_signature_valid,
+        cosign_status=cosign_status,
+        two_person_locked=two_person_locked,
         phash_distance=phash_distance,
         verification_timestamp=timestamp_str
     ), 200

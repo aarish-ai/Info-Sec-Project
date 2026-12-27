@@ -1,0 +1,82 @@
+{% extends "base.html" %}
+
+{% block title %}Court Co-Signing · MediaGuard{% endblock %}
+
+{% block content %}
+<div class="container">
+  <div class="flex-row justify-between items-center mb-lg flex-wrap gap-md">
+    <div>
+      <h1 class="card-title">Two-Person Lock — Court Co-Signing</h1>
+      <p class="card-subtitle">Submit an offline Court RSA-PSS signature to seal registered evidence against database tampering.</p>
+    </div>
+  </div>
+
+  <div class="card-glass mb-lg">
+    <h2 class="card-title text-lg mb-xs">Offline Signing Command</h2>
+    <p class="text-muted text-sm mb-sm">
+      Keep <code>court_authority/court_private.pem</code> off this server. Sign a manifest locally and paste the hex signature below:
+    </p>
+    <pre class="stdout-pre font-mono text-xs">python court_authority/court_tool.py sign --manifest '&lt;CANONICAL_MANIFEST&gt;' --key court_authority/court_private.pem</pre>
+  </div>
+
+  {% if assets %}
+    <div class="table-container card-glass">
+      <table class="table-vault">
+        <thead>
+          <tr>
+            <th>File</th>
+            <th>Owner</th>
+            <th>Lock Status</th>
+            <th>Canonical Manifest</th>
+            <th>Court Signature (Hex)</th>
+          </tr>
+        </thead>
+        <tbody>
+          {% for item in assets %}
+            <tr>
+              <td>
+                <strong class="font-mono text-main">{{ item.original_filename }}</strong>
+                <div class="text-xs text-dim font-mono">{{ item.media_id }}</div>
+              </td>
+              <td class="font-mono text-sm">{{ item.owner_username }}</td>
+              <td>
+                {% if item.cosign_status == 'CO_SIGNED' %}
+                  <span class="badge-status badge-authentic">Co-Signed</span>
+                  {% if item.court_signed_at %}
+                    <div class="text-xs text-dim font-mono mt-xs">{{ item.court_signed_at }}</div>
+                  {% endif %}
+                {% else %}
+                  <span class="badge-status badge-warning">Pending Court</span>
+                {% endif %}
+              </td>
+              <td>
+                <textarea class="input-terminal font-mono text-xs" rows="3" readonly aria-label="Canonical manifest for {{ item.original_filename }}">{{ item.registration_manifest }}</textarea>
+              </td>
+              <td>
+                <form action="/court/{{ item.media_id }}/cosign" method="POST" class="flex-col gap-xs">
+                  <input
+                    type="text"
+                    name="court_signature_hex"
+                    class="input-terminal font-mono text-xs"
+                    placeholder="Paste hex signature"
+                    required
+                    autocomplete="off"
+                    spellcheck="false"
+                  >
+                  <button type="submit" class="btn btn-primary btn-sm">Verify &amp; Seal</button>
+                </form>
+              </td>
+            </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  {% else %}
+    <div class="card-glass text-center py-xl">
+      <h2 class="card-title">No registered files yet</h2>
+      <p class="text-muted text-sm mb-md">Upload a media file first to co-sign its manifest.</p>
+      <a href="/media/upload" class="btn btn-primary">Upload Media</a>
+    </div>
+  {% endif %}
+</div>
+{% endblock %}

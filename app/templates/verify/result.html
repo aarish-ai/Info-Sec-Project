@@ -24,6 +24,15 @@
         The digital signature over the registered manifest is authentic, but the cryptographic SHA-256 bitstream of the submitted file diverges from the registered fingerprint. The media asset has been modified, recompressed, or maliciously manipulated.
       </p>
     </div>
+  {% elif verdict == 'PENDING_COURT' %}
+    <div class="verdict-seal verdict-seal-unknown">
+      <div class="badge-status badge-warning mb-sm font-mono">[TWO-PERSON LOCK INCOMPLETE // AWAITING COURT CO-SIGNATURE]</div>
+      <h1 class="verdict-stamp">[VERDICT: PENDING COURT CO-SIGNATURE]</h1>
+      <div class="verdict-laser-rule" aria-hidden="true"></div>
+      <p class="verdict-desc">
+        The uploader's signature is valid, but this asset has not yet been co-signed by the external Court Authority. Under the Two-Person Lock policy, it cannot be reported as AUTHENTIC until both signatures are verified.
+      </p>
+    </div>
   {% elif verdict == 'INVALID_SIGNATURE' %}
     <div class="verdict-seal verdict-seal-invalid">
       <div class="badge-status badge-modified mb-sm font-mono">[SECURITY BREACH // SIGNATURE VERIFICATION FAILED]</div>
@@ -207,13 +216,27 @@
           </div>
         </div>
 
-        <div class="flex-row items-center justify-between p-sm background-aperture border-laser radius-sm">
-          <span class="font-mono text-xs text-muted">RSA-PSS Digital Signature:</span>
-          {% if signature_valid %}
-            <span class="badge-status badge-authentic font-mono">[VALID &amp; NON-REPUDIATED]</span>
-          {% else %}
-            <span class="badge-status badge-modified font-mono">[INVALID // SIGNATURE CHECK FAILED]</span>
-          {% endif %}
+        <div class="flex-col gap-xs">
+          <div class="flex-row items-center justify-between p-sm background-aperture border-laser radius-sm">
+            <span class="font-mono text-xs text-muted">Police (Registrar) RSA-PSS Signature:</span>
+            {% if signature_valid %}
+              <span class="badge-status badge-authentic font-mono">[VALID &amp; NON-REPUDIATED]</span>
+            {% else %}
+              <span class="badge-status badge-modified font-mono">[INVALID // SIGNATURE CHECK FAILED]</span>
+            {% endif %}
+          </div>
+          <div class="flex-row items-center justify-between p-sm background-aperture border-laser radius-sm">
+            <span class="font-mono text-xs text-muted">Court Authority Co-Signature (Pinned External Key):</span>
+            {% if court_signature_valid %}
+              <span class="badge-status badge-authentic font-mono">[VALID // 2P-LOCKED]</span>
+            {% elif verdict == 'PENDING_COURT' %}
+              <span class="badge-status badge-warning font-mono">[PENDING COURT]</span>
+            {% elif record.court_signature %}
+              <span class="badge-status badge-modified font-mono">[INVALID // FORGERY DETECTED]</span>
+            {% else %}
+              <span class="badge-status badge-warning font-mono">[NOT CO-SIGNED]</span>
+            {% endif %}
+          </div>
         </div>
 
         <div class="flex-row gap-sm mt-md flex-wrap">

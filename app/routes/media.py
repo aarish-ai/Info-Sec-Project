@@ -50,7 +50,8 @@ def media_library():
     cursor = db.cursor()
     cursor.execute(
         """
-        SELECT media_id, original_filename, file_type, file_size, sha256_hash, phash, registration_timestamp
+        SELECT media_id, original_filename, file_type, file_size, sha256_hash, phash,
+               cosign_status, court_signed_at, registration_timestamp
         FROM media
         WHERE owner_id = ?
         ORDER BY registration_timestamp DESC
