@@ -1,75 +1,71 @@
 {% extends "base.html" %}
 
-{% block title %}Forensic Inspection Dossier · MediaGuard{% endblock %}
+{% block title %}Verification Result · MediaGuard{% endblock %}
 
 {% block content %}
 <div class="container">
-  <!-- Forensic Verdict Seal -->
   {% if verdict == 'AUTHENTIC' %}
     <div class="verdict-seal verdict-seal-authentic">
-      <div class="badge-status badge-authentic mb-sm font-mono">[INTEGRITY CONFIRMED // ZERO DIVERGENCE]</div>
-      <h1 class="verdict-stamp">[VERDICT: 100% BITWISE AUTHENTIC // RSA-PSS VALID]</h1>
+      <div class="badge-status badge-authentic mb-sm">Authentic</div>
+      <h1 class="verdict-stamp">File Verified Authentic</h1>
       <div class="verdict-laser-rule" aria-hidden="true"></div>
       <p class="verdict-desc">
-        The cryptographic SHA-256 bitstream of the submitted file matches the registered provenance record with zero deviation.
-        The 2048-bit RSA-PSS digital signature over the canonical manifest is cryptographically verified against the registrar's public key.
+        The SHA-256 fingerprint matches the registered manifest, and the digital signature checks passed.
       </p>
     </div>
   {% elif verdict == 'MODIFIED' %}
     <div class="verdict-seal verdict-seal-modified">
-      <div class="badge-status badge-modified mb-sm font-mono">[INTEGRITY ALERT // MODIFIED // CONTENT DIVERGENCE DETECTED]</div>
-      <h1 class="verdict-stamp">[VERDICT: TAMPERED / MODIFIED / HASH MISMATCH]</h1>
+      <div class="badge-status badge-modified mb-sm">Modified</div>
+      <h1 class="verdict-stamp">File Does Not Match Original</h1>
       <div class="verdict-laser-rule" aria-hidden="true"></div>
       <p class="verdict-desc">
-        The digital signature over the registered manifest is authentic, but the cryptographic SHA-256 bitstream of the submitted file diverges from the registered fingerprint. The media asset has been modified, recompressed, or maliciously manipulated.
+        The registered manifest signature is valid, but the uploaded file's SHA-256 hash differs from the original. The file has been edited, recompressed, or replaced.
       </p>
     </div>
   {% elif verdict == 'PENDING_COURT' %}
     <div class="verdict-seal verdict-seal-unknown">
-      <div class="badge-status badge-warning mb-sm font-mono">[TWO-PERSON LOCK INCOMPLETE // AWAITING COURT CO-SIGNATURE]</div>
-      <h1 class="verdict-stamp">[VERDICT: PENDING COURT CO-SIGNATURE]</h1>
+      <div class="badge-status badge-warning mb-sm">Pending Court</div>
+      <h1 class="verdict-stamp">Awaiting Court Co-Signature</h1>
       <div class="verdict-laser-rule" aria-hidden="true"></div>
       <p class="verdict-desc">
-        The uploader's signature is valid, but this asset has not yet been co-signed by the external Court Authority. Under the Two-Person Lock policy, it cannot be reported as AUTHENTIC until both signatures are verified.
+        The uploader's signature is valid, but the external Court Authority has not co-signed this manifest yet. Under the Two-Person Lock policy, it cannot be marked Authentic until both signatures are present.
       </p>
     </div>
   {% elif verdict == 'INVALID_SIGNATURE' %}
     <div class="verdict-seal verdict-seal-invalid">
-      <div class="badge-status badge-modified mb-sm font-mono">[SECURITY BREACH // SIGNATURE VERIFICATION FAILED]</div>
-      <h1 class="verdict-stamp">[VERDICT: FORGED MANIFEST // INVALID RSA-PSS SIGNATURE]</h1>
+      <div class="badge-status badge-modified mb-sm">Invalid Signature</div>
+      <h1 class="verdict-stamp">Signature Verification Failed</h1>
       <div class="verdict-laser-rule" aria-hidden="true"></div>
       <p class="verdict-desc">
-        Cryptographic verification failed: The digital signature over the registration manifest is invalid. Either the manifest record was tampered with in database storage, or the signature was not issued by the registered owner's private signing key.
+        The stored manifest or one of its digital signatures failed verification. The database record may have been tampered with.
       </p>
     </div>
   {% else %}
     <div class="verdict-seal verdict-seal-unknown">
-      <div class="badge-status badge-warning mb-sm font-mono">[REGISTRY QUERY: ASSET RECORD NOT FOUND]</div>
-      <h1 class="verdict-stamp">[VERDICT: UNREGISTERED ASSET // MANIFEST NOT FOUND]</h1>
+      <div class="badge-status badge-warning mb-sm">Not Found</div>
+      <h1 class="verdict-stamp">Certificate ID Not Found</h1>
       <div class="verdict-laser-rule" aria-hidden="true"></div>
       <p class="verdict-desc">
-        No registered cryptographic provenance manifest exists for Certificate ID: <code class="font-mono hash-badge">{{ cert_id }}</code>.
+        No registered record exists for Certificate ID: <code class="font-mono hash-badge">{{ cert_id }}</code>.
       </p>
     </div>
   {% endif %}
 
   {% if record %}
-    <!-- Dual-Rail Hexadecimal Bitstream Comparator -->
     <div class="bitstream-comparator">
       <div class="comparator-header">
-        <div class="comparator-title font-mono">// DUAL-RAIL HEXADECIMAL BITSTREAM COMPARATOR</div>
+        <div class="comparator-title">SHA-256 Comparison</div>
         {% if hash_match %}
-          <span class="badge-status badge-authentic font-mono">[BITWISE MATCH: 100% IDENTICAL]</span>
+          <span class="badge-status badge-authentic">Exact Match</span>
         {% else %}
-          <span class="badge-status badge-modified font-mono">[BITWISE MISMATCH: DIVERGENCE DETECTED]</span>
+          <span class="badge-status badge-modified">Mismatch</span>
         {% endif %}
       </div>
 
-      <!-- Rail 1: Registered SHA-256 Digest -->
       <div class="hex-rail">
         <div class="hex-rail-label">
-          <span>REGISTERED MANIFEST DIGEST [SHA-256]</span>
-          <span class="font-mono text-dim">64 HEX NIBBLES // 256 BITS</span>
+          <span>Registered SHA-256</span>
+          <span class="font-mono text-dim">256-bit digest</span>
         </div>
         <div class="hex-stream-grid">
           {% for i in range(0, 64, 4) %}
@@ -78,11 +74,10 @@
         </div>
       </div>
 
-      <!-- Rail 2: Submitted File SHA-256 Digest -->
       <div class="hex-rail">
         <div class="hex-rail-label">
-          <span>SUBMITTED EVIDENCE STREAM [SHA-256]</span>
-          <span class="font-mono text-dim">BITSTREAM COMPUTED IN RAM</span>
+          <span>Submitted File SHA-256</span>
+          <span class="font-mono text-dim">Computed in memory</span>
         </div>
         <div class="hex-stream-grid">
           {% for i in range(0, 64, 4) %}
@@ -98,37 +93,34 @@
       </div>
 
       <div class="comparator-summary">
-        <span class="text-dim">SUBMITTED FILENAME: <strong class="text-main font-mono">{{ submitted_filename }}</strong></span>
+        <span class="text-dim">Submitted file: <strong class="text-main font-mono">{{ submitted_filename }}</strong></span>
         <span>
           {% if hash_match %}
-            <span class="text-success font-mono">0 / 64 NIBBLES DIVERGENT (100% EXACT BITSTREAM MATCH)</span>
+            <span class="text-success">All 64 hex characters match</span>
           {% else %}
-            <span class="text-danger font-mono">CRYPTOGRAPHIC DIVERGENCE DETECTED IN STREAM</span>
+            <span class="text-danger">SHA-256 digests differ</span>
           {% endif %}
         </span>
       </div>
     </div>
 
-    <!-- Dual Grid: pHash Diagnostics & Provenance Manifest -->
     <div class="grid-2 gap-lg items-start mb-xl">
-      <!-- Left Column: pHash Perceptual Hash Diagnostic & Visual Gauge -->
       <div class="card-glass flex-col gap-md">
         <div class="card-header pb-xs mb-xs">
-          <div class="badge-status badge-info font-mono mb-2xs">// PERCEPTUAL METRICS</div>
-          <h3 class="card-title text-lg font-display">Discrete Cosine Transform (pHash)</h3>
+          <h3 class="card-title text-lg font-display">Perceptual Hash (pHash)</h3>
         </div>
 
         {% if phash_distance is not none and phash_distance >= 0 %}
           <div class="phash-gauge-container">
             <div class="phash-metric-header">
-              <span class="font-mono text-muted text-xs">// FREQUENCY INVARIANCE EVALUATION</span>
+              <span class="text-muted text-xs">Visual similarity</span>
               <span>
                 {% if phash_distance == 0 %}
-                  <span class="badge-status badge-authentic font-mono">[PERCEPTUALLY IDENTICAL]</span>
+                  <span class="badge-status badge-authentic">Identical</span>
                 {% elif phash_distance <= 10 %}
-                  <span class="badge-status badge-warning font-mono">[TRANSCODED / COMPRESSED]</span>
+                  <span class="badge-status badge-warning">Minor / Compressed</span>
                 {% else %}
-                  <span class="badge-status badge-modified font-mono">[SUBSTANTIVELY ALTERED]</span>
+                  <span class="badge-status badge-modified">Significantly Altered</span>
                 {% endif %}
               </span>
             </div>
@@ -137,24 +129,23 @@
               <table class="table-vault">
                 <tbody>
                   <tr>
-                    <td>Registered 64-bit DCT pHash</td>
+                    <td>Registered pHash</td>
                     <td><code class="hash-badge">{{ record.phash }}</code></td>
                   </tr>
                   <tr>
-                    <td>Submitted 64-bit DCT pHash</td>
+                    <td>Submitted pHash</td>
                     <td><code class="hash-badge">{{ submitted_phash }}</code></td>
                   </tr>
                   <tr>
-                    <td>Hamming Distance ($D_H$)</td>
+                    <td>Hamming Distance</td>
                     <td>
-                      <strong class="font-mono text-main">{{ phash_distance }} bits</strong> / 64 bits
+                      <strong class="font-mono text-main">{{ phash_distance }}</strong> / 64 bits
                     </td>
                   </tr>
                 </tbody>
               </table>
             </div>
 
-            <!-- Segmented Gauge Bar (16 Segments = 4 bits per segment, 0 to 64 bits) -->
             <div class="gauge-track">
               {% for seg in range(16) %}
                 {% set seg_bit = seg * 4 %}
@@ -164,103 +155,99 @@
               {% endfor %}
             </div>
             <div class="gauge-scale-legend">
-              <span>0 BITS [EXACT]</span>
-              <span>10 BITS [THRESHOLD]</span>
-              <span>32 BITS</span>
-              <span>64 BITS [ORTHOGONAL]</span>
+              <span>0 bits (Exact)</span>
+              <span>10 bits (Threshold)</span>
+              <span>32 bits</span>
+              <span>64 bits</span>
             </div>
           </div>
         {% else %}
-          <div class="p-md text-dim font-mono text-xs">
-            Perceptual hashing not applicable for non-visual payload streams.
+          <div class="p-md text-dim text-sm">
+            Perceptual hashing is not applicable to this file type.
           </div>
         {% endif %}
       </div>
 
-      <!-- Right Column: Provenance Manifest & RSA-PSS Digital Signature -->
       <div class="card-glass flex-col gap-md">
         <div class="card-header pb-xs mb-xs">
-          <div class="badge-status badge-info font-mono mb-2xs">// PROVENANCE RECORD</div>
-          <h3 class="card-title text-lg font-display">Cryptographic Manifest &amp; Signature</h3>
+          <h3 class="card-title text-lg font-display">Provenance &amp; Signatures</h3>
         </div>
 
         <div class="form-group">
-          <label class="form-label text-xs font-mono text-muted">Certificate / Media ID</label>
+          <label class="form-label text-xs text-muted">Certificate ID</label>
           <div class="input-terminal font-mono text-xs">{{ record.media_id }}</div>
         </div>
 
         <div class="grid-2 gap-sm">
           <div class="form-group">
-            <label class="form-label text-xs font-mono text-muted">Registered Owner</label>
+            <label class="form-label text-xs text-muted">Owner</label>
             <div class="input-terminal font-mono text-xs">{{ record.owner_username }}</div>
           </div>
           <div class="form-group">
-            <label class="form-label text-xs font-mono text-muted">MIME Type</label>
+            <label class="form-label text-xs text-muted">File Type</label>
             <div class="input-terminal font-mono text-xs">{{ record.file_type }}</div>
           </div>
         </div>
 
         <div class="form-group">
-          <label class="form-label text-xs font-mono text-muted">Original Filename</label>
+          <label class="form-label text-xs text-muted">Original Filename</label>
           <div class="input-terminal font-mono text-xs">{{ record.original_filename }}</div>
         </div>
 
         <div class="grid-2 gap-sm">
           <div class="form-group">
-            <label class="form-label text-xs font-mono text-muted">Registration Timestamp</label>
+            <label class="form-label text-xs text-muted">Registered (UTC)</label>
             <div class="input-terminal font-mono text-xs">{{ record.registration_timestamp }}</div>
           </div>
           <div class="form-group">
-            <label class="form-label text-xs font-mono text-muted">Verification Timestamp</label>
+            <label class="form-label text-xs text-muted">Verified (UTC)</label>
             <div class="input-terminal font-mono text-xs">{{ verification_timestamp }}</div>
           </div>
         </div>
 
         <div class="flex-col gap-xs">
           <div class="flex-row items-center justify-between p-sm background-aperture border-laser radius-sm">
-            <span class="font-mono text-xs text-muted">Police (Registrar) RSA-PSS Signature:</span>
+            <span class="text-xs text-muted">Police (Registrar) Signature</span>
             {% if signature_valid %}
-              <span class="badge-status badge-authentic font-mono">[VALID &amp; NON-REPUDIATED]</span>
+              <span class="badge-status badge-authentic">Valid</span>
             {% else %}
-              <span class="badge-status badge-modified font-mono">[INVALID // SIGNATURE CHECK FAILED]</span>
+              <span class="badge-status badge-modified">Invalid</span>
             {% endif %}
           </div>
           <div class="flex-row items-center justify-between p-sm background-aperture border-laser radius-sm">
-            <span class="font-mono text-xs text-muted">Court Authority Co-Signature (Pinned External Key):</span>
+            <span class="text-xs text-muted">Court Co-Signature (Pinned Key)</span>
             {% if court_signature_valid %}
-              <span class="badge-status badge-authentic font-mono">[VALID // 2P-LOCKED]</span>
+              <span class="badge-status badge-authentic">Valid</span>
             {% elif verdict == 'PENDING_COURT' %}
-              <span class="badge-status badge-warning font-mono">[PENDING COURT]</span>
+              <span class="badge-status badge-warning">Pending Court</span>
             {% elif record.court_signature %}
-              <span class="badge-status badge-modified font-mono">[INVALID // FORGERY DETECTED]</span>
+              <span class="badge-status badge-modified">Invalid</span>
             {% else %}
-              <span class="badge-status badge-warning font-mono">[NOT CO-SIGNED]</span>
+              <span class="badge-status badge-warning">Not Co-Signed</span>
             {% endif %}
           </div>
         </div>
 
         <div class="flex-row gap-sm mt-md flex-wrap">
-          <a href="/media/{{ record.media_id }}/certificate" class="btn btn-primary btn-lava font-mono">
-            <svg class="btn-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+          <a href="/media/{{ record.media_id }}/certificate" class="btn btn-primary btn-lava">
+            <svg class="btn-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
               <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/>
               <polyline points="7 10 12 15 17 10"/>
               <line x1="12" y1="15" x2="12" y2="3"/>
             </svg>
             Download PDF Certificate
           </a>
-          <a href="/verify" class="btn btn-basalt font-mono">
-            [VERIFY ANOTHER SPECIMEN]
-          </a>
+          <a href="/verify" class="btn btn-basalt">Verify Another File</a>
         </div>
       </div>
     </div>
   {% else %}
     <div class="card-glass text-center p-xl">
-      <p class="text-muted mb-md font-mono">
-        No cryptographic manifest was found corresponding to this Certificate UUID. Please verify the ID or scan the QR code printed on the official MediaGuard Verification Certificate.
+      <p class="text-muted mb-md">
+        No record matches that Certificate ID. Double-check the ID or scan the QR code on the PDF certificate.
       </p>
       <div>
-        <a href="/verify" class="btn btn-primary btn-lava font-mono">[RE-ENTER CERTIFICATE APERTURE]</a>
+        <a href="/verify" class="btn btn-primary btn-lava">Try Again</a>
       </div>
     </div>
   {% endif %}

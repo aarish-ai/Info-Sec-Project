@@ -1,45 +1,37 @@
 {% extends "base.html" %}
 
-{% block title %}Encrypted Evidence Locker{% endblock %}
+{% block title %}Media Vault{% endblock %}
 
 {% block content %}
 <div class="container">
-  <!-- Header & Ingress Action -->
   <div class="flex-row justify-between items-center mb-md flex-wrap gap-md">
     <div>
-      <div class="badge-status badge-info mb-2xs">Zero-Plaintext Storage</div>
-      <h1 class="card-title">Encrypted Evidence Locker</h1>
-      <p class="card-subtitle">Authenticated forensic asset repository. Ciphertext secured on disk via AES-256-GCM.</p>
+      <h1 class="card-title">Media Vault</h1>
+      <p class="card-subtitle">Your encrypted media files and provenance certificates.</p>
     </div>
     <a href="/media/upload" class="btn btn-primary btn-lg">
-      <svg class="btn-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+      <svg class="btn-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
         <line x1="12" y1="5" x2="12" y2="19"/>
         <line x1="5" y1="12" x2="19" y2="12"/>
       </svg>
-      Ingest New Evidence
+      Upload Media
     </a>
   </div>
 
-  <!-- Top Telemetry Rail -->
-  <div class="telemetry-rail mb-lg font-mono">
+  <div class="telemetry-rail mb-lg">
     <div class="telemetry-rail-item">
-      <span class="telemetry-label">TOTAL ASSETS:</span>
+      <span class="telemetry-label">Assets:</span>
       <span class="telemetry-value font-mono">{{ media_list|length if media_list else 0 }}</span>
     </div>
     <div class="telemetry-divider">|</div>
     <div class="telemetry-rail-item">
-      <span class="telemetry-label">ENCRYPTED VOLUME:</span>
+      <span class="telemetry-label">Total Size:</span>
       <span class="telemetry-value font-mono">{{ "{:,}".format(media_list|sum(attribute='file_size')) if media_list else 0 }} B</span>
     </div>
     <div class="telemetry-divider">|</div>
     <div class="telemetry-rail-item">
-      <span class="telemetry-label">LEDGER STATUS:</span>
-      <span class="telemetry-value text-success font-mono">BLOCKCHAIN ANCHORED</span>
-    </div>
-    <div class="telemetry-divider">|</div>
-    <div class="telemetry-rail-item">
-      <span class="telemetry-label">CIPHER:</span>
-      <span class="telemetry-value font-mono">AES-256-GCM</span>
+      <span class="telemetry-label">Encryption:</span>
+      <span class="telemetry-value font-mono">AES-256</span>
     </div>
   </div>
 
@@ -48,13 +40,13 @@
       <table class="table-vault">
         <thead>
           <tr>
-            <th>Asset Filename</th>
-            <th>MIME Type</th>
-            <th>Payload Size</th>
-            <th>Cryptographic Digest (SHA-256)</th>
-            <th>Perceptual Hash</th>
+            <th>Filename</th>
+            <th>Type</th>
+            <th>Size</th>
+            <th>SHA-256</th>
+            <th>pHash</th>
             <th>Lock Status</th>
-            <th>Timestamp (UTC)</th>
+            <th>Registered (UTC)</th>
             <th>Actions</th>
           </tr>
         </thead>
@@ -62,16 +54,7 @@
           {% for item in media_list %}
             <tr>
               <td>
-                <div class="flex-row items-center gap-xs">
-                  {% if 'image' in item.file_type %}
-                    <span class="file-glyph glyph-image font-mono">[IMG]</span>
-                  {% elif 'video' in item.file_type %}
-                    <span class="file-glyph glyph-video font-mono">[VID]</span>
-                  {% else %}
-                    <span class="file-glyph glyph-file font-mono">[BIN]</span>
-                  {% endif %}
-                  <strong class="font-mono text-main">{{ item.original_filename }}</strong>
-                </div>
+                <strong class="font-mono text-main">{{ item.original_filename }}</strong>
               </td>
               <td>
                 <span class="badge-status badge-info font-mono">{{ item.file_type }}</span>
@@ -87,21 +70,21 @@
               </td>
               <td>
                 {% if item.cosign_status == 'CO_SIGNED' %}
-                  <span class="badge-status badge-authentic font-mono">[2P-LOCKED]</span>
+                  <span class="badge-status badge-authentic">Co-Signed</span>
                 {% else %}
-                  <span class="badge-status badge-warning font-mono">[PENDING COURT]</span>
+                  <span class="badge-status badge-warning">Pending Court</span>
                 {% endif %}
               </td>
               <td class="font-mono text-xs text-dim">{{ item.registration_timestamp }}</td>
               <td>
                 <div class="action-buttons-tactical flex-row gap-xs items-center">
                   {% if item.file_type in ['image/jpeg', 'image/png'] %}
-                    <a href="/media/{{ item.media_id }}/preview" class="btn btn-secondary btn-sm" title="View In-Memory Decrypted Preview">[VIEW]</a>
+                    <a href="/media/{{ item.media_id }}/preview" class="btn btn-secondary btn-sm">Preview</a>
                   {% endif %}
-                  <a href="/media/{{ item.media_id }}/download" class="btn btn-outline btn-sm" title="Decrypt and Download Original Payload">[DECRYPT]</a>
-                  <a href="/media/{{ item.media_id }}/certificate" class="btn btn-primary btn-sm" title="Export Official PDF Provenance Certificate">[CERT]</a>
-                  <a href="/court" class="btn btn-secondary btn-sm" title="Court Two-Person Lock Co-Signing">[CO-SIGN]</a>
-                  <a href="/verify?cert_id={{ item.media_id }}" class="btn btn-secondary btn-sm" title="Verify Integrity in Public Portal">[VERIFY]</a>
+                  <a href="/media/{{ item.media_id }}/download" class="btn btn-outline btn-sm">Download</a>
+                  <a href="/media/{{ item.media_id }}/certificate" class="btn btn-primary btn-sm">Certificate</a>
+                  <a href="/court" class="btn btn-secondary btn-sm">Co-Sign</a>
+                  <a href="/verify?cert_id={{ item.media_id }}" class="btn btn-secondary btn-sm">Verify</a>
                 </div>
               </td>
             </tr>
@@ -110,41 +93,18 @@
       </table>
     </div>
   {% else %}
-    <!-- Cryptographic Vault Armed State (Empty State) -->
     <div class="card-glass vault-armed-state text-center">
-      <div class="armed-indicator-ring mb-sm">
-        <span class="armed-pulse"></span>
-        <span class="badge-status badge-authentic font-mono">[VAULT ARMED // ZERO ASSETS REGISTERED]</span>
-      </div>
-      <h2 class="card-title">Cryptographic Evidence Locker Online</h2>
-      <p class="card-subtitle max-w-lg mx-auto">
-        Zero-plaintext vault infrastructure is synchronized. Real-time encryption envelopes and audit chains are ready to receive evidence payloads.
+      <h2 class="card-title">No files uploaded yet</h2>
+      <p class="card-subtitle max-w-lg mx-auto mb-lg">
+        Upload an image or video to hash, sign, and encrypt it into your vault.
       </p>
-
-      <div class="vault-spec-list font-mono">
-        <div class="spec-card">
-          <div class="spec-label">ENVELOPE CIPHER</div>
-          <div class="spec-val text-success">AES-256-GCM ONLINE</div>
-        </div>
-        <div class="spec-card">
-          <div class="spec-label">IDENTITY ROOTS</div>
-          <div class="spec-val text-success">RSA-PSS-2048 VERIFIED</div>
-        </div>
-        <div class="spec-card">
-          <div class="spec-label">STORAGE POLICY</div>
-          <div class="spec-val text-success">ZERO-PLAINTEXT ARMED</div>
-        </div>
-      </div>
-
-      <div class="mt-lg">
-        <a href="/media/upload" class="btn btn-primary btn-lg">
-          <svg class="btn-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-            <line x1="12" y1="5" x2="12" y2="19"/>
-            <line x1="5" y1="12" x2="19" y2="12"/>
-          </svg>
-          Ingest First Evidence Asset
-        </a>
-      </div>
+      <a href="/media/upload" class="btn btn-primary btn-lg">
+        <svg class="btn-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <line x1="12" y1="5" x2="12" y2="19"/>
+          <line x1="5" y1="12" x2="19" y2="12"/>
+        </svg>
+        Upload Media
+      </a>
     </div>
   {% endif %}
 </div>

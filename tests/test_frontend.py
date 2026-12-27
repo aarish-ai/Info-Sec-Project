@@ -128,3 +128,48 @@ def test_main_js_exists_and_contains_event_handlers():
     assert 'initFileInputs' in content
     assert 'initDropzones' in content
     assert 'initCopyButtons' in content
+
+def test_no_vibecoded_decorative_clutter_on_public_pages(client):
+    """Ensure decorative pills, fake READY/ARMED badges, and // prefixes are removed."""
+    forbidden = [
+        'MEDIA_GUARD // 0xMG',
+        '[ONLINE]',
+        '//01 INGRESS',
+        '[ACADEMIC PROTOCOL:',
+        'ONLINE // 0xSTREAM',
+        'STREAM_RATE: 64MB/S',
+        '[GATE_READY]',
+        '// INGRESS VECTOR',
+        '[LOCKOUT: ARMED',
+        '[RSA-PSS-2048: READY]',
+        '[ARGON2ID_SALT: ARMED]',
+        '($D_H',
+    ]
+    for path in ('/', '/verify', '/auth/login', '/auth/register'):
+        html = client.get(path).get_data(as_text=True)
+        for token in forbidden:
+            assert token not in html, f"Found decorative clutter '{token}' on {path}"
+
+def test_no_vibecoded_clutter_in_templates_source():
+    """Verify decorative READY/ARMED/SPEC pills and bracketed jargon are gone across all templates."""
+    template_dir = Path(__file__).resolve().parent.parent / 'app' / 'templates'
+    forbidden = [
+        '[SIMULATOR ARMED]',
+        '[SIMULATION_READY]',
+        '[ARMING PROTOCOL: READY]',
+        '[STANDBY // READY]',
+        '[NODE: SOC COMMAND ROOT]',
+        '[CLEARANCE: TIER-0 ADMIN]',
+        '[SPEC: SHA-256 HASH CHAIN]',
+        '[ZERO_FAULT_STANDBY]',
+        '::linkage::',
+        '[EXECUTE EXPLOIT VECTOR]',
+        '[RETURN_TO_SOC]',
+        '[2P-LOCKED]',
+        '[PENDING COURT]',
+        '[CO-SIGN]',
+    ]
+    for path in template_dir.glob('**/*.html'):
+        content = path.read_text(encoding='utf-8')
+        for token in forbidden:
+            assert token not in content, f"Found decorative clutter '{token}' in {path.name}"

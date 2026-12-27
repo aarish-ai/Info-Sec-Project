@@ -5,8 +5,7 @@
 {% block content %}
 <div class="container container-narrow">
   <div class="card-glass terminal-housing">
-    
-    <!-- Tab Switcher -->
+
     <div class="auth-tabs">
       <a href="/auth/login" class="auth-tab">Sign In</a>
       <a href="/auth/register" class="auth-tab active">Create Account</a>
@@ -14,137 +13,87 @@
 
     <div class="card-header text-center">
       <h2>MediaGuard Registration</h2>
-      <p class="text-muted">Identity Provisioning Chamber · Cryptographic Keypair Enrollment</p>
+      <p class="text-muted">Create an account to register and encrypt media.</p>
     </div>
 
-    <!-- Real-time Keypair Provisioning Readout Strip -->
-    <div class="keypair-readout-strip font-mono">
-      <span class="telemetry-pill">[RSA-PSS-2048: READY]</span>
-      <span class="telemetry-pill">[RSA-OAEP-2048: READY]</span>
-      <span class="telemetry-pill">[ARGON2ID_SALT: ARMED]</span>
-    </div>
-
-    <!-- Integrated Security Notice (No Card-in-Card Nesting) -->
-    <div class="security-readout-plate">
-      <div class="flex-row items-center gap-xs mb-xs">
-        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" class="text-info">
-          <circle cx="12" cy="12" r="10"/>
-          <line x1="12" y1="16" x2="12" y2="12"/>
-          <line x1="12" y1="8" x2="12.01" y2="8"/>
-        </svg>
-        <span class="badge-status badge-info">Zero-Plaintext Security</span>
-      </div>
-      <p class="security-readout-text">
-        Provisioning generates dedicated 2048-bit RSA-PSS signing and RSA-OAEP encryption keypairs. Private keys are encrypted via AES-256-GCM using an Argon2id-derived KEK before storage.
-      </p>
-    </div>
+    <p class="security-readout-text text-muted text-sm mb-md">
+      <strong>Zero-Plaintext Security:</strong> Registration generates your 2048-bit RSA-PSS signing and RSA-OAEP encryption keys, encrypted at rest with a key derived from your password.
+    </p>
 
     <form method="POST" action="/auth/register" class="card-body flex-col gap-md">
       <div class="form-group">
-        <label for="username" class="form-label font-mono">
-          <span class="aperture-prompt">usr:</span>
-          <span>Username</span>
-        </label>
-        <input 
-          type="text" 
-          id="username" 
-          name="username" 
-          class="input-terminal font-mono" 
-          placeholder="operator_alias" 
+        <label for="username" class="form-label">Username</label>
+        <input
+          type="text"
+          id="username"
+          name="username"
+          class="input-terminal"
+          placeholder="Choose a username"
           value="{{ username or '' }}"
-          required 
+          required
           autocomplete="username"
           autofocus
         >
       </div>
 
       <div class="form-group">
-        <label for="email" class="form-label font-mono">
-          <span class="aperture-prompt">com:</span>
-          <span>Email Address</span>
-        </label>
-        <input 
-          type="email" 
-          id="email" 
-          name="email" 
-          class="input-terminal font-mono" 
-          placeholder="operator@defense.gov" 
+        <label for="email" class="form-label">Email Address</label>
+        <input
+          type="email"
+          id="email"
+          name="email"
+          class="input-terminal"
+          placeholder="you@example.com"
           value="{{ email or '' }}"
-          required 
+          required
           autocomplete="email"
         >
       </div>
 
-      <!-- Industrial Rotary Role Selector -->
       <div class="form-group">
-        <label for="role" class="form-label font-mono">
-          <span class="aperture-prompt">sec:</span>
-          <span>Operational Role</span>
-        </label>
-        <div class="rotary-switch-housing">
-          <select id="role" name="role" class="input-terminal form-select rotary-select font-mono">
-            <option value="User" {% if role == 'User' or not role %}selected{% endif %}>[OPERATOR] · Media Producer & Verifier</option>
-            <option value="Auditor" {% if role == 'Auditor' %}selected{% endif %}>[AUDITOR] · Compliance & Ledger Inspector</option>
-            <option value="Admin" {% if role == 'Admin' %}selected{% endif %}>[ADMIN] · Full Governance & Security Controls</option>
-          </select>
-          <div class="rotary-dial-indicator font-mono">
-            <span class="dial-step {% if role == 'User' or not role %}dial-active{% endif %}">[OPERATOR]</span>
-            <span class="dial-divider">·</span>
-            <span class="dial-step {% if role == 'Auditor' %}dial-active{% endif %}">[AUDITOR]</span>
-            <span class="dial-divider">·</span>
-            <span class="dial-step {% if role == 'Admin' %}dial-active{% endif %}">[ADMIN]</span>
-          </div>
-        </div>
-        <span class="form-hint font-mono text-xs">Role assignments enforce granular RBAC across cryptographic ledgers and audit chains.</span>
+        <label for="role" class="form-label">Role</label>
+        <select id="role" name="role" class="input-terminal form-select">
+          <option value="User" {% if role == 'User' or not role %}selected{% endif %}>User — Upload &amp; Verify Media</option>
+          <option value="Auditor" {% if role == 'Auditor' %}selected{% endif %}>Auditor — View &amp; Verify Audit Log</option>
+          <option value="Admin" {% if role == 'Admin' %}selected{% endif %}>Admin — Manage Users &amp; Security Settings</option>
+        </select>
       </div>
 
       <div class="form-group">
-        <label for="password" class="form-label font-mono">
-          <span class="aperture-prompt">pwd:</span>
-          <span>Master Password</span>
-        </label>
-        <input 
-          type="password" 
-          id="password" 
-          name="password" 
-          class="input-terminal font-mono" 
-          placeholder="Minimum 12 characters (entropy tested)" 
-          required 
+        <label for="password" class="form-label">Password</label>
+        <input
+          type="password"
+          id="password"
+          name="password"
+          class="input-terminal"
+          placeholder="At least 12 characters"
+          required
           autocomplete="new-password"
         >
       </div>
 
       <div class="form-group">
-        <label for="confirm_password" class="form-label font-mono">
-          <span class="aperture-prompt">chk:</span>
-          <span>Confirm Master Password</span>
-        </label>
-        <input 
-          type="password" 
-          id="confirm_password" 
-          name="confirm_password" 
-          class="input-terminal font-mono" 
-          placeholder="Re-enter master password" 
-          required 
+        <label for="confirm_password" class="form-label">Confirm Password</label>
+        <input
+          type="password"
+          id="confirm_password"
+          name="confirm_password"
+          class="input-terminal"
+          placeholder="Re-enter password"
+          required
           autocomplete="new-password"
         >
       </div>
 
       <div class="form-group mt-sm">
         <button type="submit" class="btn btn-primary btn-block btn-lg">
-          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-            <path d="M16 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/>
-            <circle cx="8.5" cy="7" r="4"/>
-            <line x1="20" y1="8" x2="20" y2="14"/>
-            <line x1="23" y1="11" x2="17" y2="11"/>
-          </svg>
-          Generate Keys & Register
+          Create Account
         </button>
       </div>
     </form>
 
     <div class="card-footer text-center">
-      <span class="text-dim font-mono text-xs">Enrolled keys immediately linked to immutable identity root. Already provisioned? <a href="/auth/login">Sign in</a></span>
+      <span class="text-dim text-sm">Already have an account? <a href="/auth/login">Sign in</a></span>
     </div>
 
   </div>

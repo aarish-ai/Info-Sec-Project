@@ -1,62 +1,48 @@
 {% extends "base.html" %}
 
-{% block title %}Audit Trail · Cryptographic Hash Chain{% endblock %}
+{% block title %}Audit Log · Cryptographic Hash Chain{% endblock %}
 
 {% block content %}
 <div class="container">
-  <!-- Top Avionics Header & Controller Panel -->
   <div class="ledger-header-panel">
     <div>
-      <div class="ledger-spec-rail mb-xs">
-        <span class="telemetry-pill">[SPEC: SHA-256 HASH CHAIN]</span>
-        <span class="telemetry-pill">[TOPOLOGY: MERKLE-LINKED]</span>
-        <span class="telemetry-pill">[ZERO-COLLISION ANCHORS]</span>
-      </div>
       <h1 class="page-title text-3xl font-display">Cryptographic Audit Trail</h1>
       <p class="page-subtitle text-muted text-sm">
-        Tamper-evident, blockchain-style hash-chained ledger linking every security event with SHA-256 integrity proofs.
+        SHA-256 hash-chained log recording security events and detecting retroactive edits.
       </p>
     </div>
     <div class="flex-row gap-sm items-center">
       <form action="/audit/verify-chain" method="POST" id="verify-chain-form">
-        <button type="submit" class="btn btn-safety-sweep font-mono" id="btn-verify-chain">
+        <button type="submit" class="btn btn-safety-sweep" id="btn-verify-chain">
           <svg class="btn-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
             <path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/>
             <path d="M9 12l2 2 4-4"/>
           </svg>
-          <span class="sweep-btn-text">[RUN HASH-CHAIN INTEGRITY SWEEP] // Verify Entire Audit Chain</span>
+          <span class="sweep-btn-text">Verify Entire Audit Chain</span>
         </button>
       </form>
     </div>
   </div>
 
-  <!-- Real-time Verification Dynamic HUD Banner Container -->
   <div id="chain-status-banner" class="mb-lg"></div>
 
-  <!-- Search and Telemetry Filter Bar -->
   <div class="card-glass mb-lg">
     <form action="/audit" method="GET" class="flex-row gap-sm items-center flex-wrap">
       <div class="flex-1">
-        <input 
-          type="text" 
-          name="q" 
-          value="{{ query or '' }}" 
-          placeholder="Filter ledger blocks by opcode, operator, IP, payload digest, or hash..." 
-          class="input-terminal font-mono"
+        <input
+          type="text"
+          name="q"
+          value="{{ query or '' }}"
+          placeholder="Search by action, user, IP, details, or hash..."
+          class="input-terminal"
         >
       </div>
-      <button type="submit" class="btn btn-secondary font-mono">
-        <svg class="btn-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-          <circle cx="11" cy="11" r="8"/>
-          <line x1="21" y1="21" x2="16.65" y2="16.65"/>
-        </svg>
-        [FILTER_LOGS]
-      </button>
+      <button type="submit" class="btn btn-secondary">Filter</button>
       {% if query %}
-        <a href="/audit" class="btn btn-outline font-mono">[CLEAR]</a>
+        <a href="/audit" class="btn btn-outline">Clear</a>
       {% endif %}
       <span class="text-dim font-mono text-xs ml-auto">
-        LEDGER_BLOCKS: <strong class="text-main">{{ logs|length }}</strong> / {{ total }} COMMITTED
+        Showing <strong class="text-main">{{ logs|length }}</strong> of {{ total }}
       </span>
     </form>
   </div>
@@ -66,33 +52,30 @@
       <table class="table-vault ledger-table">
         <thead>
           <tr>
-            <th>Block #</th>
+            <th>#</th>
             <th>Timestamp (UTC)</th>
-            <th>Operator</th>
-            <th>OpCode</th>
-            <th>Payload Digest</th>
-            <th>Client IP</th>
-            <th>Prev_Hash ➔ Curr_Hash Anchor</th>
+            <th>User</th>
+            <th>Action</th>
+            <th>Details</th>
+            <th>IP</th>
+            <th>Hash Chain</th>
           </tr>
         </thead>
         <tbody>
           {% for log in logs %}
             <tr class="ledger-block-row" data-block-id="{{ log.log_id }}">
               <td>
-                <div class="block-index-cell">
-                  <span class="laser-linkage-glyph font-mono">::linkage::</span>
-                  <span class="badge-status badge-info block-badge font-mono">#{{ log.log_id }}</span>
-                </div>
+                <span class="badge-status badge-info block-badge font-mono">#{{ log.log_id }}</span>
               </td>
               <td class="font-mono text-xs text-muted">{{ log.timestamp }}</td>
               <td>
                 {% if log.username %}
-                  <div class="operator-id-tag font-mono">
+                  <div class="operator-id-tag">
                     <strong class="text-main">{{ log.username }}</strong>
-                    <span class="clearance-mini-tag">[{{ log.user_role or 'User' }}]</span>
+                    <span class="clearance-mini-tag text-dim">{{ log.user_role or 'User' }}</span>
                   </div>
                 {% else %}
-                  <span class="text-dim font-mono text-xs">[SYSTEM_DAEMON]</span>
+                  <span class="text-dim text-xs">System</span>
                 {% endif %}
               </td>
               <td>
@@ -108,17 +91,17 @@
                 <div class="hash-anchor-cell font-mono text-xs">
                   <div class="hash-flow-prev">
                     {% if log.prev_hash == '0000000000000000000000000000000000000000000000000000000000000000' or log.log_id == 1 %}
-                      <span class="genesis-seal font-mono" title="Immutable Genesis Hash Anchor">[BLOCK_0 // GENESIS_ANCHOR]</span>
+                      <span class="genesis-seal" title="First entry in chain">Genesis</span>
                     {% else %}
-                      <span class="hash-tag-label text-dim">PREV:</span>
+                      <span class="hash-tag-label text-dim">Prev:</span>
                       <code class="hash-badge" title="{{ log.prev_hash }}">
                         {{ log.prev_hash[:10] }}...{{ log.prev_hash[-6:] }}
                       </code>
                     {% endif %}
                   </div>
-                  <span class="hash-flow-connector font-mono text-dim" aria-hidden="true">➔</span>
+                  <span class="hash-flow-connector text-dim" aria-hidden="true">&rarr;</span>
                   <div class="hash-flow-curr">
-                    <span class="hash-tag-label text-dim">CURR:</span>
+                    <span class="hash-tag-label text-dim">Curr:</span>
                     <code class="hash-badge hash-curr-glow" title="{{ log.current_hash }}">
                       {{ log.current_hash[:10] }}...{{ log.current_hash[-6:] }}
                     </code>
@@ -132,17 +115,17 @@
     </div>
   {% else %}
     <div class="card-glass text-center py-2xl">
-      <h3 class="text-muted font-display">No Audit Log Entries Found</h3>
-      <p class="text-dim text-sm mt-xs font-mono">
+      <h3 class="text-muted font-display">No audit entries found</h3>
+      <p class="text-dim text-sm mt-xs">
         {% if query %}
-          [EMPTY_QUERY]: No blockchain blocks match filter pattern "{{ query }}".
+          No entries match "{{ query }}".
         {% else %}
-          [LEDGER_INITIALIZED]: Tamper-evident blockchain ledger contains 0 blocks.
+          The audit log is currently empty.
         {% endif %}
       </p>
       {% if query %}
         <div class="mt-md">
-          <a href="/audit" class="btn btn-secondary btn-sm font-mono">[RESET_FILTER]</a>
+          <a href="/audit" class="btn btn-secondary btn-sm">Reset</a>
         </div>
       {% endif %}
     </div>

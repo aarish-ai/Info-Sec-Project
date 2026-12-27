@@ -1,71 +1,52 @@
 {% extends "base.html" %}
 
-{% block title %}Attack Simulations · Adversarial Lab{% endblock %}
+{% block title %}Security Lab · Attack Simulations{% endblock %}
 
 {% block content %}
 <div class="container">
-  <!-- Top Avionics Header & Specification Strip -->
   <div class="ledger-header-panel">
     <div>
-      <div class="ledger-spec-rail mb-xs">
-        <span class="telemetry-pill">[FACILITY: ADVERSARIAL LAB]</span>
-        <span class="telemetry-pill">[TARGET: OWASP TOP 10]</span>
-        <span class="telemetry-pill">[TELEMETRY: REAL-TIME STDOUT]</span>
-      </div>
       <h1 class="page-title text-3xl font-display">Security Attack Simulation Suite</h1>
       <p class="page-subtitle text-muted text-sm">
-        Adversarial Defense Evaluation Laboratory: Controlled environment to dispatch exploit vectors against MediaGuard's dual-check cryptographic defenses with microsecond telemetry logging.
+        Run controlled attacks against MediaGuard's defenses and inspect the results below.
       </p>
-    </div>
-    <div class="flex-row gap-sm items-center">
-      <span class="telemetry-pill">[SIMULATOR ARMED]</span>
     </div>
   </div>
 
-  <!-- Top Oscilloscope / Telemetry Command Terminal Console -->
   <div class="card-glass oscilloscope-card mb-xl" id="terminal-card">
     <div class="oscilloscope-header flex-row justify-between items-center">
-      <div class="flex-row items-center gap-xs">
-        <span class="oscilloscope-glyph font-mono text-primary">[OSCILLOSCOPE_CH1]</span>
-        <strong class="font-mono text-xs">// CRYPTOGRAPHIC TELEMETRY &amp; ATTACK SCANNER</strong>
-      </div>
+      <strong class="text-sm">Simulation Output</strong>
       <div class="flex-row items-center gap-sm">
-        <span class="telemetry-clock font-mono text-xs text-dim" id="telemetry-clock">UTC 00:00:00.000</span>
-        <span class="badge-status badge-info font-mono text-xs" id="console-status-pill">[STANDBY // READY]</span>
+        <span class="telemetry-clock font-mono text-xs text-dim" id="telemetry-clock"></span>
+        <span class="badge-status badge-info text-xs" id="console-status-pill">Idle</span>
       </div>
     </div>
 
     <div class="oscilloscope-screen scanline-screen">
-      <!-- Animated Scanline Laser Beam -->
-      <div class="scanline-beam" aria-hidden="true"></div>
-
-      <!-- Standby Reticle State -->
       <div id="simulation-output-empty" class="oscilloscope-empty-state text-center py-xl {% if active_result %}hidden{% endif %}">
-        <div class="radar-reticle" aria-hidden="true"></div>
-        <p class="font-mono text-dim text-sm mt-md">
-          [STANDBY]: Select any attack vector below and click <strong>"[EXECUTE EXPLOIT VECTOR]"</strong> to stream real-time cryptographic defense proofs.
+        <p class="text-dim text-sm">
+          Choose any scenario below and click <strong>Run Simulation</strong> to see the result.
         </p>
       </div>
 
-      <!-- Active Telemetry Stream State -->
       <div id="simulation-output-active" class="flex-col gap-md {% if not active_result %}hidden{% endif %}">
         <div class="flex-row justify-between items-center flex-wrap gap-sm">
           <div>
             <h3 id="result-title" class="font-display text-xl text-main">
               {{ active_result.title if active_result else '' }}
             </h3>
-            <span id="result-owasp" class="badge-status badge-info font-mono text-xs">
+            <span id="result-owasp" class="badge-status badge-info text-xs">
               {{ active_result.owasp if active_result else '' }}
             </span>
           </div>
           <div id="result-status-container">
             {% if active_result %}
               {% if active_result.status in ['BLOCKED', 'DETECTED'] %}
-                <span class="badge-status badge-authentic font-mono text-sm">
-                  {{ active_result.status }}: ATTACK MITIGATED
+                <span class="badge-status badge-authentic text-sm">
+                  {{ active_result.status }}
                 </span>
               {% else %}
-                <span class="badge-status badge-modified font-mono text-sm">
+                <span class="badge-status badge-modified text-sm">
                   {{ active_result.status }}
                 </span>
               {% endif %}
@@ -73,21 +54,18 @@
           </div>
         </div>
 
-        <!-- Defense Proof Banner -->
         <div class="alert alert-info defense-proof-alert">
           <div class="alert-content">
-            <span class="font-mono text-xs font-bold text-info">[DEFENSE]:</span>
-            <span id="result-defense" class="font-mono text-xs text-main">
+            <span class="text-xs font-bold text-info">Defense:</span>
+            <span id="result-defense" class="text-xs text-main">
               {{ active_result.cryptographic_defense if active_result else '' }}
             </span>
           </div>
         </div>
 
-        <!-- Real-Time Stdout Terminal Stream with Microsecond Logs -->
         <div class="stdout-terminal-container">
-          <div class="stdout-terminal-bar flex-row justify-between font-mono text-xs text-dim">
-            <span>STDOUT_STREAM // MICROSECOND TELEMETRY INTERCEPT</span>
-            <span>FORMAT: ANSI_CANONICAL // ENCODING: UTF-8</span>
+          <div class="stdout-terminal-bar flex-row justify-between text-xs text-dim">
+            <span>Diagnostic Log</span>
           </div>
           <pre class="stdout-pre font-mono text-xs" id="result-log">{{ active_result.diagnostic_log if active_result else '' }}</pre>
         </div>
@@ -95,12 +73,8 @@
     </div>
   </div>
 
-  <!-- Attack Simulation Cards Grid -->
   <div class="soc-section-bar">
-    <div class="flex-row items-center gap-xs">
-      <h3 class="font-display">Adversarial Attack Vector Catalog ({{ attacks|length }} Scenarios)</h3>
-    </div>
-    <span class="font-mono text-xs text-dim">[ARMING PROTOCOL: READY]</span>
+    <h3 class="font-display">Attack Scenarios ({{ attacks|length }})</h3>
   </div>
 
   <div class="attack-grid mb-xl">
@@ -109,24 +83,22 @@
         <div>
           <div class="flex-row justify-between items-center mb-xs">
             <span class="badge-status badge-role font-mono text-xs">{{ attack.id }}</span>
-            <span class="badge-status badge-warning font-mono text-xs">[SIMULATION_READY]</span>
+            <span class="badge-status badge-info text-xs">{{ attack.owasp.split('–')[0].strip() }}</span>
           </div>
           <h4 class="card-title text-base mb-xs font-display text-main">{{ attack.title }}</h4>
-          <span class="badge-status badge-info text-xs mb-sm font-mono">{{ attack.owasp.split('–')[0] }}</span>
           <p class="card-desc text-xs text-muted mb-sm">{{ attack.description }}</p>
-          <div class="attack-target-plate font-mono text-xs text-dim mb-md">
-            <span class="text-dim">TARGET: </span><span class="text-main">{{ attack.target }}</span>
+          <div class="attack-target-plate text-xs text-dim mb-md">
+            <span class="text-dim">Target: </span><span class="text-main">{{ attack.target }}</span>
           </div>
         </div>
 
         <div class="card-footer">
-          <button 
-            type="button" 
-            class="btn btn-primary btn-block btn-run-attack btn-arming-toggle font-mono" 
+          <button
+            type="button"
+            class="btn btn-primary btn-block btn-run-attack"
             data-attack-id="{{ attack.id }}"
           >
-            <span class="arming-icon" aria-hidden="true">⚡</span>
-            <span>[EXECUTE EXPLOIT VECTOR]</span>
+            Run Simulation
           </button>
         </div>
       </div>

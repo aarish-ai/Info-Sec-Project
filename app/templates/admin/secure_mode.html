@@ -1,91 +1,62 @@
 {% extends "base.html" %}
 
-{% block title %}SECURE_MODE Hypervisor · OWASP Matrix{% endblock %}
+{% block title %}OWASP Security Mode · MediaGuard{% endblock %}
 
 {% block content %}
 <div class="container">
-  <!-- Top Avionics Header & Specification Strip -->
   <div class="ledger-header-panel">
     <div>
-      <div class="ledger-spec-rail mb-xs">
-        <span class="telemetry-pill">[SPEC: OWASP TOP 10 (2021)]</span>
-        <span class="telemetry-pill">[HYPERVISOR: DUAL-STATE]</span>
-        <span class="telemetry-pill">[NIST SP 800-57 COMPLIANT]</span>
-      </div>
       <h1 class="page-title text-3xl font-display">OWASP Top 10 Security Architecture Matrix</h1>
       <p class="page-subtitle text-muted text-sm">
-        Dual-State Hypervisor Control Unit: Live academic evaluation switch allowing immediate comparison of vulnerable execution paths against active cryptographic defenses.
+        Compare vulnerable code paths against hardened defenses for viva demonstrations.
       </p>
     </div>
     <div class="flex-row gap-sm items-center">
-      <a href="/admin" class="btn btn-outline font-mono">
-        <svg class="btn-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-          <polyline points="15 18 9 12 15 6"/>
-        </svg>
-        <span>[RETURN_TO_SOC]</span>
-      </a>
+      <a href="/admin" class="btn btn-outline">Back to Admin</a>
     </div>
   </div>
 
-  <!-- Master Industrial Circuit Breaker Housing -->
   <div class="breaker-card {{ 'breaker-card-active' if secure_mode else 'breaker-card-vulnerable hazard-striping' }} mb-xl">
     <div class="flex-row justify-between items-center flex-wrap gap-lg">
       <div class="flex-1">
-        <div class="breaker-status-bar font-mono text-xs">
+        <div class="breaker-status-bar text-xs mb-xs">
           {% if secure_mode %}
-            <span class="breaker-led led-emerald pulse-emerald"></span>
-            <span class="badge-status badge-authentic font-mono">[SECURE_MODE: ON]</span>
-            <span class="text-success font-bold">// HARDENED DEFENSE PROFILE ENGAGED</span>
+            <span class="badge-status badge-authentic">SECURE_MODE: ON</span>
           {% else %}
-            <span class="breaker-led led-amber pulse-amber"></span>
-            <span class="badge-status badge-modified font-mono pulse-danger">[SECURE_MODE: OFF]</span>
-            <span class="text-warning font-bold pulse-danger-text">// VULNERABLE VIVA DEMONSTRATION MODE ACTIVE</span>
+            <span class="badge-status badge-modified">SECURE_MODE: OFF</span>
           {% endif %}
         </div>
 
         <h2 class="breaker-heading font-display">
-          Current State: 
           {% if secure_mode %}
-            <span class="text-success">Hardened Defense Profile</span>
+            <span class="text-success">Defenses Enabled</span>
           {% else %}
-            <span class="text-danger">Exposed Demonstration Profile</span>
+            <span class="text-danger">Vulnerable Demo Mode</span>
           {% endif %}
         </h2>
 
-        <p class="breaker-desc text-muted text-sm font-sans">
+        <p class="breaker-desc text-muted text-sm">
           {% if secure_mode %}
-            All 8 OWASP Top 10 safeguards are actively enforced: strict IDOR authorization, parameterized SQL queries, AES-256-GCM envelope encryption, and safe error suppression.
+            IDOR ownership checks, parameterized SQL queries, upload validation, rate limiting, and security headers are active.
           {% else %}
-            Defenses are intentionally deactivated to showcase vulnerability mechanics for viva evaluation: IDOR ownership bypass is exposed, raw SQL formatting enabled, and tracebacks unsuppressed.
+            Defenses are temporarily disabled so you can demonstrate vulnerabilities live. Turn back on after the demo.
           {% endif %}
         </p>
-
-        <div class="flex-row gap-xs items-center font-mono text-xs text-dim">
-          <span>TARGET_ENVIRONMENT: FLASK_RUNTIME_CONFIG</span>
-          <span>·</span>
-          <span>PERSISTENCE: SESSION_BOUND</span>
-        </div>
       </div>
 
       <div class="breaker-switch-assembly">
         <form action="/admin/secure-mode/toggle" method="POST">
-          <button type="submit" class="btn {{ 'btn-danger' if secure_mode else 'btn-primary' }} btn-lg btn-circuit-breaker font-mono">
-            <span class="breaker-lever-indicator" aria-hidden="true"></span>
-            <span class="breaker-label">
-              Toggle SECURE_MODE ({{ 'Deactivate Defenses' if secure_mode else 'Activate Defenses' }})
-            </span>
+          <button type="submit" class="btn {{ 'btn-danger' if secure_mode else 'btn-primary' }} btn-lg btn-circuit-breaker">
+            {{ 'Toggle SECURE_MODE (Turn Off)' if secure_mode else 'Toggle SECURE_MODE (Turn On)' }}
           </button>
         </form>
       </div>
     </div>
   </div>
 
-  <!-- 8 Comparative Matrix Cards Section (A01 through A08) -->
   <div class="soc-section-bar">
-    <div class="flex-row items-center gap-xs">
-      <h3 class="font-display">OWASP Top 10 Comparative Defense Matrix</h3>
-    </div>
-    <span class="font-mono text-xs text-dim">[8 VECTORS MONITORED]</span>
+    <h3 class="font-display">OWASP Top 10 Controls</h3>
+    <span class="text-xs text-dim">{{ defenses|length }} controls</span>
   </div>
 
   <div class="owasp-matrix-grid mb-xl">
@@ -93,34 +64,29 @@
       <div class="owasp-card card-glass" id="card-{{ item.id }}">
         <div class="owasp-card-header">
           <div class="flex-col gap-2xs">
-            <div class="flex-row items-center gap-xs">
-              <span class="badge-status badge-info owasp-id-badge font-mono">{{ item.id }}</span>
-              <span class="badge-status badge-role font-mono text-xs">VIVA_DEMO</span>
-            </div>
+            <span class="badge-status badge-info owasp-id-badge font-mono">{{ item.id }}</span>
             <h4 class="owasp-title font-display mt-xs">{{ item.category }}</h4>
           </div>
-          <code class="hash-badge owasp-target-chip font-mono" title="Target Component / Endpoint">
+          <code class="hash-badge owasp-target-chip font-mono" title="Endpoint">
             {{ item.target_endpoint }}
           </code>
         </div>
 
         <div class="flex-col gap-sm">
-          <!-- Vulnerable Trace Box -->
           <div class="trace-box vuln-trace-box">
             <div class="trace-header">
               <span class="trace-dot dot-crimson"></span>
-              <span class="trace-label font-mono text-danger">[VULNERABLE PATH · SECURE_MODE = OFF]</span>
+              <span class="trace-label text-danger">When SECURE_MODE is OFF</span>
             </div>
-            <div class="trace-body text-xs font-mono">{{ item.vulnerable }}</div>
+            <div class="trace-body text-xs">{{ item.vulnerable }}</div>
           </div>
 
-          <!-- Hardened Defense Trace Box -->
           <div class="trace-box defense-trace-box">
             <div class="trace-header">
               <span class="trace-dot dot-emerald"></span>
-              <span class="trace-label font-mono text-success">[HARDENED DEFENSE · SECURE_MODE = ON]</span>
+              <span class="trace-label text-success">When SECURE_MODE is ON</span>
             </div>
-            <div class="trace-body text-xs font-mono">{{ item.protected }}</div>
+            <div class="trace-body text-xs">{{ item.protected }}</div>
           </div>
         </div>
       </div>
