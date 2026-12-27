@@ -83,14 +83,14 @@ function initFileInputs() {
 
       if (file.size > MAX_FILE_BYTES) {
         if (feedback) {
-          feedback.textContent = `REJECTED: File size (${sizeFormatted}) exceeds the 50MB security threshold.`;
+          feedback.textContent = `File too large (${sizeFormatted}). Max allowed is 50 MB.`;
           feedback.classList.add('text-danger');
           feedback.classList.remove('text-dim', 'text-success');
         }
         input.value = ''; // Reset invalid file
       } else {
         if (feedback) {
-          feedback.textContent = `INGESTED: ${file.name} (${sizeFormatted})`;
+          feedback.textContent = `Selected: ${file.name} (${sizeFormatted})`;
           feedback.classList.add('text-success');
           feedback.classList.remove('text-danger', 'text-dim');
         }
@@ -168,13 +168,12 @@ function initDropzones() {
 
       // Check file size threshold
       if (file.size > MAX_FILE_BYTES) {
-        feedback.textContent = `REJECTED: File size (${sizeFormatted}) exceeds 50MB security threshold.`;
+        feedback.textContent = `File too large (${sizeFormatted}). Max allowed is 50 MB.`;
         feedback.classList.add('text-danger');
         feedback.classList.remove('text-success', 'text-dim');
         if (fileInput) fileInput.value = '';
       } else {
-        // Immediate tactical telemetry readout
-        feedback.textContent = `INGESTED: ${file.name} (${sizeFormatted})`;
+        feedback.textContent = `Selected: ${file.name} (${sizeFormatted})`;
         feedback.classList.add('text-success');
         feedback.classList.remove('text-danger', 'text-dim');
 
@@ -239,7 +238,7 @@ function applyCopiedFeedback(element) {
     element._originalHtml = element.innerHTML;
   }
 
-  element.textContent = '[COPIED // 256-BIT]';
+  element.textContent = 'Copied';
   element.classList.add('copied-flash');
 
   element._copyResetTimer = setTimeout(() => {
@@ -453,21 +452,18 @@ function initAuditChainVerify() {
           <line x1="2" y1="12" x2="6" y2="12"/>
           <line x1="18" y1="12" x2="22" y2="12"/>
         </svg>
-        <span>SWEEPING CHAIN...</span>
+        <span>Verifying...</span>
       `;
 
       statusBanner.innerHTML = `
-        <div class="sweep-hud-container font-mono">
+        <div class="sweep-hud-container">
           <div class="sweep-scan-banner">
             <div class="flex-row justify-between items-center text-xs">
-              <span class="text-primary font-bold">[INTEGRITY_SWEEP_ACTIVE]</span>
-              <span class="text-dim">RECOMPUTING MERKLE RECURSIVE HASHES...</span>
+              <span class="text-primary font-bold">Checking audit chain...</span>
+              <span class="text-dim">Recomputing SHA-256 links</span>
             </div>
             <div class="sweep-progress-track">
               <div class="sweep-progress-bar"></div>
-            </div>
-            <div class="text-dim text-xs">
-              SWEEPING LEDGER BLOCKS [0x00 ... HEAD] // VERIFYING LINKAGE INTEGRITY
             </div>
           </div>
         </div>
@@ -486,9 +482,8 @@ function initAuditChainVerify() {
           statusBanner.innerHTML = `
             <div class="alert alert-success">
               <div class="alert-content">
-                <span class="badge-status badge-authentic font-mono">[CHAIN_VERIFIED_INTACT]</span>
-                <span class="font-mono text-sm">${data.message}</span>
-                <span class="text-dim font-mono text-xs ml-auto">0xMG SHA-256 HASH-CHAIN INTEGRITY: 100% VALID</span>
+                <span class="badge-status badge-authentic">Verified</span>
+                <span class="text-sm">${data.message}</span>
               </div>
             </div>
           `;
@@ -496,9 +491,9 @@ function initAuditChainVerify() {
           statusBanner.innerHTML = `
             <div class="alert alert-danger pulse-danger">
               <div class="alert-content">
-                <span class="badge-status badge-modified font-mono">[CHAIN_INTEGRITY_BREACH]</span>
-                <span class="font-mono text-sm">${data.message}</span>
-                <span class="text-danger font-mono text-xs ml-auto font-bold">FAULT DETECTED AT BLOCK ID: #${data.corrupted_log_id}</span>
+                <span class="badge-status badge-modified">Tampered</span>
+                <span class="text-sm">${data.message}</span>
+                <span class="text-danger font-mono text-xs ml-auto font-bold">Broken at entry #${data.corrupted_log_id}</span>
               </div>
             </div>
           `;
@@ -507,8 +502,8 @@ function initAuditChainVerify() {
         statusBanner.innerHTML = `
           <div class="alert alert-danger">
             <div class="alert-content">
-              <span class="badge-status badge-modified font-mono">[ERROR]</span>
-              <span class="font-mono text-sm">Failed to execute hash-chain integrity sweep request.</span>
+              <span class="badge-status badge-modified">Error</span>
+              <span class="text-sm">Failed to verify the audit chain.</span>
             </div>
           </div>
         `;
@@ -546,7 +541,7 @@ function initAttackSimulations() {
     const m = String(now.getUTCMinutes()).padStart(2, '0');
     const s = String(now.getUTCSeconds()).padStart(2, '0');
     const ms = String(now.getUTCMilliseconds()).padStart(3, '0');
-    clockEl.textContent = `UTC ${h}:${m}:${s}.${ms}000`;
+    clockEl.textContent = `UTC ${h}:${m}:${s}`;
   }
   if (clockEl && !window._clockIntervalSet) {
     window._clockIntervalSet = true;
@@ -562,10 +557,10 @@ function initAttackSimulations() {
       const attackId = btn.getAttribute('data-attack-id');
       btn.disabled = true;
       const originalText = btn.innerHTML;
-      btn.innerHTML = '<span>[DISPATCHING VECTOR...]</span>';
+      btn.innerHTML = '<span>Running...</span>';
       if (consolePill) {
-        consolePill.textContent = '[EXECUTING TELEMETRY...]';
-        consolePill.className = 'badge-status badge-warning font-mono text-xs pulse-amber';
+        consolePill.textContent = 'Running';
+        consolePill.className = 'badge-status badge-warning text-xs';
       }
 
       try {
@@ -586,21 +581,21 @@ function initAttackSimulations() {
           if (defenseEl) defenseEl.textContent = data.cryptographic_defense;
 
           const now = new Date();
-          const timestamp = `[${now.toISOString()}] [VECTOR: ${attackId.toUpperCase()}]\n`;
+          const timestamp = `[${now.toISOString()}] ${attackId}\n`;
           if (logEl) logEl.textContent = timestamp + data.diagnostic_log;
 
           if (statusContainer) {
             if (data.status === 'BLOCKED' || data.status === 'DETECTED') {
-              statusContainer.innerHTML = `<span class="badge-status badge-authentic font-mono text-sm">${data.status}: ATTACK MITIGATED</span>`;
+              statusContainer.innerHTML = `<span class="badge-status badge-authentic text-sm">${data.status}</span>`;
               if (consolePill) {
-                consolePill.textContent = `[${data.status} // DEFENSE VERIFIED]`;
-                consolePill.className = 'badge-status badge-authentic font-mono text-xs';
+                consolePill.textContent = data.status;
+                consolePill.className = 'badge-status badge-authentic text-xs';
               }
             } else {
-              statusContainer.innerHTML = `<span class="badge-status badge-modified font-mono text-sm pulse-danger">${data.status}</span>`;
+              statusContainer.innerHTML = `<span class="badge-status badge-modified text-sm">${data.status}</span>`;
               if (consolePill) {
-                consolePill.textContent = `[${data.status} // BREACH]`;
-                consolePill.className = 'badge-status badge-modified font-mono text-xs pulse-danger';
+                consolePill.textContent = data.status;
+                consolePill.className = 'badge-status badge-modified text-xs';
               }
             }
           }
