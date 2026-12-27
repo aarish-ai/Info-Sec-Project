@@ -211,8 +211,8 @@ assert dist > 0
 print("  [+] CHECK 5 (Cryptographic primitives): VERIFIED SUCCESS")
 
 
-# Check 6: Frontend Anti-Vibecoding (Zero inline styles)
-print("\n[CHECK 6] Frontend Anti-Vibecoding (Zero Inline Styles across all templates)")
+# Check 6: Frontend Zero Inline Styles
+print("\n[CHECK 6] Frontend Zero Inline Styles across all templates")
 templates_dir = PROJECT_ROOT / "app" / "templates"
 template_files = sorted(list(templates_dir.rglob("*.html")))
 style_attr_pattern = re.compile(r'style\s*=\s*[\"\'][^\"\']*[\"\']', re.IGNORECASE)

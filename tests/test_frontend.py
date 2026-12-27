@@ -61,7 +61,7 @@ def test_zero_inline_styles_in_all_templates():
         # Check for style= attribute (case-insensitive)
         inline_style_matches = re.findall(r'style\s*=\s*["\'][^"\']*["\']', content, re.IGNORECASE)
         assert not inline_style_matches, (
-            f"Vibecoding violation in {template_path.name}: "
+            f"Inline style violation in {template_path.name}: "
             f"Found forbidden inline style(s): {inline_style_matches}"
         )
 
@@ -129,7 +129,7 @@ def test_main_js_exists_and_contains_event_handlers():
     assert 'initDropzones' in content
     assert 'initCopyButtons' in content
 
-def test_no_vibecoded_decorative_clutter_on_public_pages(client):
+def test_no_decorative_clutter_on_public_pages(client):
     """Ensure decorative pills, fake READY/ARMED badges, and // prefixes are removed."""
     forbidden = [
         'MEDIA_GUARD // 0xMG',
@@ -150,7 +150,7 @@ def test_no_vibecoded_decorative_clutter_on_public_pages(client):
         for token in forbidden:
             assert token not in html, f"Found decorative clutter '{token}' on {path}"
 
-def test_no_vibecoded_clutter_in_templates_source():
+def test_no_decorative_clutter_in_templates_source():
     """Verify decorative READY/ARMED/SPEC pills and bracketed jargon are gone across all templates."""
     template_dir = Path(__file__).resolve().parent.parent / 'app' / 'templates'
     forbidden = [

@@ -46,7 +46,10 @@ pip install -r requirements.txt
 # 3. Initialize the database
 python -c "from app import create_app; from app.database.db import init_db; app = create_app(); init_db(app); print('Database initialized!')"
 
-# 4. Start the application
+# 4. Generate the offline External Court Authority key pair (keeps court_private.pem off git)
+python court_authority/court_tool.py keygen
+
+# 5. Start the application
 python run.py
 ```
 Open your browser and navigate to: **`http://127.0.0.1:5000/`**
@@ -55,7 +58,7 @@ Open your browser and navigate to: **`http://127.0.0.1:5000/`**
 
 ## 3. Automated Test Suite & Security Verification
 
-MediaGuard has an automated test suite and real-browser automation. Two tests are marked as expected failures: they record known open weaknesses (`database_swap` and `two_factor_takeover`).
+MediaGuard has a full automated test suite covering cryptography, authentication, upload defenses, Two-Person Lock court co-signing, and all 9 attack simulations.
 
 ```bash
 # Run all unit and integration tests
@@ -63,9 +66,6 @@ python -m pytest tests/ -v
 
 # Run dependency vulnerability audit (0 CVEs)
 python -m pip_audit
-
-# Run the real-browser Playwright E2E automation script
-python experiments/browser_e2e_qa.py
 ```
 
 ---
@@ -94,32 +94,13 @@ Follow this 5-minute flow during evaluation with Ms. Hirra Anwar:
    - Toggle `SECURE_MODE` from True to False.
    - Show how an IDOR or SQLi attack succeeds in vulnerable mode.
    - Toggle back to True -> Show the exact same attack blocked with `403 Forbidden` and parameterized query defense.
-6. **Attack Simulation Lab (`/experiments`):**
-   - Trigger any of the 8 attack simulations and read the result in the console. Six are stopped: Pixel Tampering, File Replacement, Signature Forgery, Wrong Key, Unauthorized Decryption and Bit-Flipping.
-   - **Database Swap** and **2FA Takeover** attack a temporary copy of the real app and currently report `VULNERABLE`. They switch to `BLOCKED` once those weaknesses are fixed.
+6. **Two-Person Lock & Attack Simulation Lab (`/court`, `/experiments`):**
+   - Sign a registered manifest offline with `python court_authority/court_tool.py sign --manifest '<MANIFEST>' --key court_authority/court_private.pem` and submit the hex signature on `/court` to seal the Two-Person Lock.
+   - Trigger all 9 attack simulations on `/experiments` — Pixel Tampering, File Replacement, Signature Forgery, Wrong Key, Unauthorized Decryption, Bit-Flipping, Database Swap, 2FA Takeover, and Bribed DB Admin Photo & Key Swap — and confirm every one reports `BLOCKED` or `DETECTED`.
 
 7. **Upload Defences (`/media/upload`, `/verify`):**
    - Rename a program to `photo.jpg` and upload it: refused with `SECURE_MODE` on, accepted with it off.
-   - Send more than 10 requests in a minute to login, registration, 2FA setup, upload or verify: the extra ones get `429 Too Many Requests`.
-
----
-
-## 5. Evidence Screenshots
-
-Full-page screenshots captured during automated real-browser execution are available in [`docs/evidence/`](docs/evidence/):
-- `01_landing_page.png`: Modern, high-contrast dark cybersecurity design system.
-- `02_setup_2fa_qr.png`: TOTP 2FA pairing screen with QR code and manual fallback.
-- `03_user_media_vault_empty.png`: User media vault dashboard.
-- `04_media_upload_form.png`: Drag-and-drop media vault upload interface.
-- `05_media_vault_with_asset.png`: Registered media asset with SHA-256 badge and certificate download link.
-- `06_public_verify_authentic.png`: Public verification portal showing **AUTHENTIC** verdict.
-- `07_public_verify_tampered.png`: Public verification portal showing **MODIFIED** verdict with pHash diagnostics.
-- `08_audit_log_dashboard.png`: Tamper-evident hash-chained audit log viewer.
-- `09_audit_chain_verified_banner.png`: 1-Click chain integrity check banner (**Intact**).
-- `10_admin_secure_mode_owasp.png`: Admin Before/After demonstrator matrix covering 8 OWASP Top 10 categories.
-- `11_attack_simulations_lab.png`: 6-card attack simulation suite.
-- `12_simulation_result_console.png`: Live cryptographic telemetry console output.
-- `Certificate_<id>.pdf`: High-resolution, verifiable PDF certificate with dynamic QR code.
+   - Send more than 10 requests in a minute to login, registration, 2FA setup, upload, court co-sign, or verify: extra requests receive `429 Too Many Requests`.
 
 ---
 *Developed for NUST SEECS CS-353 Information Security Semester Project.*
