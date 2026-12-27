@@ -48,9 +48,9 @@ OWASP_DEFENSES = [
     {
         'id': 'A04',
         'category': 'A04:2021 – Insecure Design',
-        'vulnerable': 'No server-side file cap or type inspection; allows malicious executable payload uploads.',
-        'protected': 'Defensive architecture: 50MB strict file cap, magic byte header sniffing (JPEG/PNG/MP4/MOV).',
-        'target_endpoint': '/media/upload'
+        'vulnerable': 'No type inspection or rate limiting: a program renamed to photo.jpg is accepted, and requests are unlimited.',
+        'protected': 'Magic byte check, full image decoding and 10 requests per minute per client. The 50MB cap applies in both modes.',
+        'target_endpoint': '/media/upload & /verify'
     },
     {
         'id': 'A05',

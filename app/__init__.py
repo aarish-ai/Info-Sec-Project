@@ -1,7 +1,9 @@
+import math
 import os
 from pathlib import Path
-from flask import Flask, jsonify, request
+from flask import Flask, jsonify, make_response, render_template, request
 from config import Config
+from app.core.rate_limiter import RateLimiter
 from app.database.db import init_app
 
 def create_app(test_config=None) -> Flask:
@@ -75,6 +77,33 @@ def create_app(test_config=None) -> Flask:
     except (ImportError, ModuleNotFoundError):
         pass
 
+    def limit_error(status, title, message):
+        """Error for a refused request: JSON for API clients, a readable page for browsers."""
+        if request.is_json or 'application/json' in request.headers.get('Accept', ''):
+            return make_response(jsonify({'error': title, 'message': message}), status)
+        return make_response(render_template('error.html', title=title, message=message), status)
+
+    # Rate Limiting Middleware (runs before the request body is read)
+    limiter = RateLimiter()
+
+    @app.before_request
+    def apply_rate_limit():
+        if not app.config.get('SECURE_MODE', True):
+            return None
+        if request.method != 'POST' or request.endpoint not in app.config['RATE_LIMITED_ENDPOINTS']:
+            return None
+        wait = limiter.check(
+            (request.remote_addr, request.endpoint),
+            app.config['RATE_LIMIT_MAX'],
+            app.config['RATE_LIMIT_WINDOW']
+        )
+        if not wait:
+            return None
+        seconds = math.ceil(wait)
+        response = limit_error(429, 'Too Many Requests', f'Too many requests. Try again in {seconds} seconds.')
+        response.headers['Retry-After'] = str(seconds)
+        return response
+
     # Security Headers Middleware
     @app.after_request
     def apply_security_headers(response):
@@ -116,6 +145,11 @@ def create_app(test_config=None) -> Flask:
             msg = getattr(error, 'description', 'Not Found')
             return jsonify({'error': 'Not Found', 'message': str(msg)}), 404
         return str(error), 404
+
+    @app.errorhandler(413)
+    def file_too_large(error):
+        max_mb = app.config['MAX_CONTENT_LENGTH'] // (1024 * 1024)
+        return limit_error(413, 'File Too Large', f'The file is too large. The maximum size is {max_mb} MB.')
 
     @app.errorhandler(500)
     @app.errorhandler(Exception)

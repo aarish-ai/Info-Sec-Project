@@ -4,6 +4,7 @@ import pyotp
 import pytest
 from pathlib import Path
 from app.database.db import get_db
+from tests.helpers import make_jpeg, make_png
 
 def register_and_login_user(client, app, username="testuser", password="Password123!", role="User"):
     """Helper to register and 2FA authenticate a user, returning user_id."""
@@ -45,9 +46,8 @@ def test_media_upload_and_zero_plaintext_pipeline(client, app):
     user_id = register_and_login_user(client, app, "alice_uploader")
 
     # Genuine PNG payload
-    png_header = b'\x89PNG\r\n\x1a\n\x00\x00\x00\rIHDR'
-    fake_png_body = b'\x00\x00\x00\x01\x00\x00\x00\x01\x08\x06\x00\x00\x00\x1f\x15\xc4\x89' + b'PNG_PAYLOAD_SECRET_DATA'
-    sample_file_data = png_header + fake_png_body
+    sample_file_data = make_png(text='PNG_PAYLOAD_SECRET_DATA')
+    assert b'PNG_PAYLOAD_SECRET_DATA' in sample_file_data
 
     data = {
         'file': (io.BytesIO(sample_file_data), 'evidence_01.png')
@@ -96,7 +96,7 @@ def test_media_download_and_idor_protection(client, app):
     user_a_id = register_and_login_user(client, app, "user_alpha")
 
     # Upload test image
-    jpeg_data = b'\xff\xd8\xff\xe0\x00\x10JFIF\x00\x01\x01\x01\x00H\x00H\x00\x00' + b'SENSITIVE_INVESTIGATION_PHOTO'
+    jpeg_data = make_jpeg()
     data = {'file': (io.BytesIO(jpeg_data), 'alpha_doc.jpg')}
     upload_res = client.post('/media/upload', data=data, content_type='multipart/form-data', headers={'Accept': 'application/json'})
     assert upload_res.status_code == 201
@@ -124,7 +124,7 @@ def test_media_certificate_generation_and_download(client, app):
     """Logged in user can download official PDF verification certificate for registered media."""
     register_and_login_user(client, app, "carol_uploader")
 
-    png_data = b'\x89PNG\r\n\x1a\n\x00\x00\x00\rIHDR' + b'TEST_DATA' * 10
+    png_data = make_png()
     upload_res = client.post('/media/upload', data={'file': (io.BytesIO(png_data), 'cert_test.png')}, content_type='multipart/form-data', headers={'Accept': 'application/json'})
     media_id = upload_res.get_json()['media_id']
 
@@ -139,7 +139,7 @@ def test_media_preview_image_and_video_handling(client, app):
     register_and_login_user(client, app, "dave_uploader")
 
     # 1. Image preview
-    png_data = b'\x89PNG\r\n\x1a\n\x00\x00\x00\rIHDR' + b'IMAGE_DATA' * 5
+    png_data = make_png()
     img_res = client.post('/media/upload', data={'file': (io.BytesIO(png_data), 'photo.png')}, content_type='multipart/form-data', headers={'Accept': 'application/json'})
     img_id = img_res.get_json()['media_id']
 

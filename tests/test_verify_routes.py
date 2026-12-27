@@ -2,6 +2,7 @@ import io
 import pyotp
 import pytest
 from app.database.db import get_db
+from tests.helpers import make_png
 
 def register_and_login_user(client, app, username="verifier_uploader", password="Password123!"):
     """Helper to register and 2FA authenticate a user."""
@@ -36,7 +37,7 @@ def test_verify_page_renders_with_optional_cert_id(client):
 
 def test_verify_unknown_outcome(client):
     """POST /verify with nonexistent cert_id returns UNKNOWN verdict."""
-    fake_png = b'\x89PNG\r\n\x1a\n\x00\x00\x00\rIHDR' + b'UNKNOWN_TEST'
+    fake_png = make_png()
     data = {
         'cert_id': '00000000-0000-0000-0000-000000000000',
         'file': (io.BytesIO(fake_png), 'test.png')
@@ -51,7 +52,7 @@ def test_verify_authentic_outcome(client, app):
     register_and_login_user(client, app, "alice_original")
 
     # Upload genuine image
-    png_data = b'\x89PNG\r\n\x1a\n\x00\x00\x00\rIHDR' + b'AUTHENTIC_ASSET_CONTENT' * 10
+    png_data = make_png()
     upload_res = client.post('/media/upload', data={'file': (io.BytesIO(png_data), 'contract.png')}, content_type='multipart/form-data', headers={'Accept': 'application/json'})
     assert upload_res.status_code == 201
     media_id = upload_res.get_json()['media_id']
@@ -85,14 +86,14 @@ def test_verify_modified_outcome(client, app):
     """POST /verify with altered content but valid manifest signature yields MODIFIED verdict."""
     register_and_login_user(client, app, "bob_original")
 
-    original_png = b'\x89PNG\r\n\x1a\n\x00\x00\x00\rIHDR' + b'ORIGINAL_EVIDENCE' * 10
+    original_png = make_png((200, 30, 30))
     upload_res = client.post('/media/upload', data={'file': (io.BytesIO(original_png), 'evidence.png')}, content_type='multipart/form-data', headers={'Accept': 'application/json'})
     media_id = upload_res.get_json()['media_id']
 
     client.get('/auth/logout')
 
-    # Altered file: header is still PNG, but content has been modified/tampered
-    tampered_png = b'\x89PNG\r\n\x1a\n\x00\x00\x00\rIHDR' + b'TAMPERED_MODIFIED_DATA' * 10
+    # Altered file: still a PNG, but the picture has been changed
+    tampered_png = make_png((30, 30, 200))
     verify_data = {
         'cert_id': media_id,
         'file': (io.BytesIO(tampered_png), 'evidence.png')
@@ -119,7 +120,7 @@ def test_verify_invalid_signature_outcome(client, app):
     """POST /verify when digital signature is corrupted or forged yields INVALID_SIGNATURE verdict."""
     register_and_login_user(client, app, "charlie_original")
 
-    png_data = b'\x89PNG\r\n\x1a\n\x00\x00\x00\rIHDR' + b'FORGERY_TEST' * 10
+    png_data = make_png()
     upload_res = client.post('/media/upload', data={'file': (io.BytesIO(png_data), 'signed_doc.png')}, content_type='multipart/form-data', headers={'Accept': 'application/json'})
     media_id = upload_res.get_json()['media_id']
 

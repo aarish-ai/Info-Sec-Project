@@ -2,6 +2,7 @@ import io
 import pytest
 from werkzeug.datastructures import FileStorage
 from app.core.validators import validate_upload
+from tests.helpers import make_jpeg, make_png
 
 def create_file_storage(data: bytes, filename: str) -> FileStorage:
     """Helper to create a FileStorage object wrapping an in-memory byte stream."""
@@ -9,8 +10,7 @@ def create_file_storage(data: bytes, filename: str) -> FileStorage:
     return FileStorage(stream=stream, filename=filename)
 
 def test_validate_genuine_jpeg():
-    # Valid JPEG header: \xFF\xD8\xFF\xE0...
-    jpeg_data = b'\xff\xd8\xff\xe0\x00\x10JFIF\x00\x01\x01\x01\x00H\x00H\x00\x00' + b'A' * 50
+    jpeg_data = make_jpeg()
     file_storage = create_file_storage(jpeg_data, "photo.jpg")
     
     is_valid, err, mime = validate_upload(file_storage)
@@ -20,7 +20,7 @@ def test_validate_genuine_jpeg():
     assert file_storage.tell() == 0
 
 def test_validate_genuine_jpeg_with_jpeg_extension():
-    jpeg_data = b'\xff\xd8\xff\xe1\x00\x18Exif\x00\x00' + b'B' * 50
+    jpeg_data = make_jpeg()
     file_storage = create_file_storage(jpeg_data, "camera_shot.jpeg")
     
     is_valid, err, mime = validate_upload(file_storage)
@@ -30,8 +30,7 @@ def test_validate_genuine_jpeg_with_jpeg_extension():
     assert file_storage.tell() == 0
 
 def test_validate_genuine_png():
-    # Valid PNG header: \x89PNG\r\n\x1a\n...
-    png_data = b'\x89PNG\r\n\x1a\n\x00\x00\x00\rIHDR' + b'P' * 50
+    png_data = make_png()
     file_storage = create_file_storage(png_data, "graphic.png")
     
     is_valid, err, mime = validate_upload(file_storage)

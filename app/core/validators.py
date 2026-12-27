@@ -1,6 +1,7 @@
 import io
 import os
 from typing import Tuple
+from PIL import Image
 from werkzeug.utils import secure_filename
 
 ALLOWED_EXTENSIONS = {'jpg', 'jpeg', 'png', 'mp4', 'mov'}
@@ -46,9 +47,34 @@ def detect_mime_type_from_header(header: bytes) -> str:
 
     return ""
 
+# iPhones and some cameras save JPEGs that Pillow reports as MPO (multi-picture JPEG)
+IMAGE_FORMATS = {
+    'image/jpeg': {'JPEG', 'MPO'},
+    'image/png': {'PNG'},
+}
+
+def is_readable_image(stream, mime_type: str) -> bool:
+    """
+    Fully decodes the picture to prove it is a real image of the given type, not just
+    a few matching header bytes. Pillow also refuses decompression bombs (tiny files
+    that expand to enormous images). The stream position is reset to 0.
+    """
+    try:
+        stream.seek(0)
+        with Image.open(stream) as img:
+            if img.format not in IMAGE_FORMATS[mime_type]:
+                return False
+            img.load()
+        return True
+    except Exception:
+        return False
+    finally:
+        stream.seek(0)
+
 def validate_upload(
     file_storage,
-    max_size: int = 50 * 1024 * 1024
+    max_size: int = 50 * 1024 * 1024,
+    decode_images: bool = True
 ) -> Tuple[bool, str, str]:
     """
     Validates an incoming uploaded file:
@@ -57,7 +83,8 @@ def validate_upload(
     3. Sniffs initial header magic bytes to verify true file format.
     4. Validates that the file extension aligns with detected MIME type.
     5. Enforces maximum file size limit (default 50MB) and non-empty payload.
-    6. Always resets the stream position to 0.
+    6. Fully decodes images, unless decode_images is False. Videos are checked by header only.
+    7. Always resets the stream position to 0.
 
     Returns:
         (is_valid: bool, error_message: str, detected_mime_type: str)
@@ -118,6 +145,10 @@ def validate_upload(
         except Exception:
             pass
         return False, f"File extension .{ext} does not match actual content type {detected_mime}", ""
+
+    if decode_images and detected_mime in IMAGE_FORMATS:
+        if not is_readable_image(file_storage, detected_mime):
+            return False, "File is not a readable image (damaged, fake or too many pixels)", ""
 
     try:
         file_storage.seek(0)

@@ -91,7 +91,14 @@ def upload():
     max_size = current_app.config.get('MAX_CONTENT_LENGTH', 50 * 1024 * 1024)
 
     # 1. Validation & Magic Bytes Sniffing
-    is_valid, err_msg, detected_mime = validate_upload(file_storage, max_size=max_size)
+    if current_app.config.get('SECURE_MODE', True):
+        is_valid, err_msg, detected_mime = validate_upload(file_storage, max_size=max_size)
+    else:
+        # SECURE_MODE = False (Vulnerable Viva Demonstration Mode): trusts the browser's claimed
+        # type without looking inside the file. The global 50 MB request cap still applies.
+        is_valid = bool(file_storage and secure_filename(file_storage.filename))
+        err_msg = '' if is_valid else 'No file provided'
+        detected_mime = file_storage.mimetype if is_valid else ''
     if not is_valid:
         if _wants_json():
             return jsonify({'error': err_msg}), 400

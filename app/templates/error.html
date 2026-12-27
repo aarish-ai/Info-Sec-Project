@@ -1,0 +1,13 @@
+{% extends "base.html" %}
+
+{% block title %}{{ title }}{% endblock %}
+
+{% block content %}
+<div class="container container-narrow">
+  <div class="card-glass terminal-housing text-center">
+    <h1 class="card-title">{{ title }}</h1>
+    <p class="card-subtitle">{{ message }}</p>
+    <a href="{{ request.path }}" class="btn btn-primary mt-md">Go back</a>
+  </div>
+</div>
+{% endblock %}

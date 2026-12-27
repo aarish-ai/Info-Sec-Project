@@ -6,6 +6,7 @@ from flask import (
     request,
     jsonify,
     session,
+    current_app,
     render_template,
     flash,
 )
@@ -13,6 +14,7 @@ from werkzeug.utils import secure_filename
 from app.database.db import get_db
 from app.core.hashing import compute_streamed_sha256, compute_phash, compute_phash_distance
 from app.core.signatures import verify_manifest_signature
+from app.core.validators import validate_upload
 
 verify_bp = Blueprint('verify', __name__, url_prefix='/verify')
 
@@ -53,6 +55,20 @@ def verify():
             return jsonify({'error': 'Both cert_id and a valid file are required for verification'}), 400
         flash('Both Certificate / Media ID and the file to inspect are required.', 'danger')
         return render_template('verify/verify.html', cert_id=cert_id), 400
+
+    # Guests can reach this page, so check the file before any hashing.
+    # Images are not fully decoded here: a damaged copy should be reported as MODIFIED, not refused.
+    if current_app.config.get('SECURE_MODE', True):
+        is_valid, err_msg, _ = validate_upload(
+            file_storage,
+            max_size=current_app.config['MAX_CONTENT_LENGTH'],
+            decode_images=False
+        )
+        if not is_valid:
+            if _wants_json():
+                return jsonify({'error': err_msg}), 400
+            flash(err_msg, 'danger')
+            return render_template('verify/verify.html', cert_id=cert_id), 400
 
     filename = secure_filename(file_storage.filename)
     db = get_db()

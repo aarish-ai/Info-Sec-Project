@@ -76,7 +76,7 @@
         <!-- Defense Proof Banner -->
         <div class="alert alert-info defense-proof-alert">
           <div class="alert-content">
-            <span class="font-mono text-xs font-bold text-info">[ACTIVE DEFENSE PROOF]:</span>
+            <span class="font-mono text-xs font-bold text-info">[DEFENSE]:</span>
             <span id="result-defense" class="font-mono text-xs text-main">
               {{ active_result.cryptographic_defense if active_result else '' }}
             </span>
@@ -95,10 +95,10 @@
     </div>
   </div>
 
-  <!-- 6 Attack Simulation Cards Grid -->
+  <!-- Attack Simulation Cards Grid -->
   <div class="soc-section-bar">
     <div class="flex-row items-center gap-xs">
-      <h3 class="font-display">Adversarial Attack Vector Catalog (6 Scenarios)</h3>
+      <h3 class="font-display">Adversarial Attack Vector Catalog ({{ attacks|length }} Scenarios)</h3>
     </div>
     <span class="font-mono text-xs text-dim">[ARMING PROTOCOL: READY]</span>
   </div>
