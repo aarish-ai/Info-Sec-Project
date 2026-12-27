@@ -4,9 +4,18 @@ import tempfile
 import pytest
 from app import create_app
 from app.database.db import get_db, init_db
+from court_authority.court_tool import generate_court_keypair
 
 @pytest.fixture
-def app():
+def court_keys_dir(tmp_path):
+    """Generate an ephemeral external Court Authority RSA-2048 key pair for tests."""
+    priv_path = tmp_path / "court_private.pem"
+    pub_path = tmp_path / "court_public.pem"
+    generate_court_keypair(priv_path, pub_path)
+    return {"private_path": priv_path, "public_path": pub_path}
+
+@pytest.fixture
+def app(court_keys_dir):
     """Create and configure a clean Flask application for testing."""
     db_fd, db_path = tempfile.mkstemp(suffix='.db')
     key_storage_dir = tempfile.mkdtemp(prefix='mediaguard_keys_')
@@ -18,6 +27,8 @@ def app():
         'KEY_STORAGE_DIR': key_storage_dir,
         'ENCRYPTED_MEDIA_DIR': media_dir,
         'SECRET_KEY': 'test-secret-key',
+        'COURT_PUBLIC_KEY_PATH': court_keys_dir['public_path'],
+        'REQUIRE_COURT_COSIGN': False,
     })
 
     with test_app.app_context():

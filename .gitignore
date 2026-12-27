@@ -7,3 +7,4 @@ storage/encrypted_media/*
 !storage/encrypted_media/.gitkeep
 storage/key_storage/*
 !storage/key_storage/.gitkeep
+court_authority/court_private.pem

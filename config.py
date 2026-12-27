@@ -19,5 +19,10 @@ class Config:
     RATE_LIMITED_ENDPOINTS = {
         'auth.login', 'auth.register', 'auth.setup_2fa', 'media.upload', 'verify.verify'
     }
+    # External Two-Person Lock (Court Authority) Trust Anchor (pinned outside SQLite)
+    COURT_PUBLIC_KEY_PATH = Path(
+        os.environ.get('COURT_PUBLIC_KEY_PATH', str(BASE_DIR / 'court_authority' / 'court_public.pem'))
+    )
+    REQUIRE_COURT_COSIGN = True
     # Dynamic demonstration switch for OWASP Top 10 Before/After viva demo
     SECURE_MODE = True

@@ -77,6 +77,12 @@ def create_app(test_config=None) -> Flask:
     except (ImportError, ModuleNotFoundError):
         pass
 
+    try:
+        from app.routes.court import court_bp
+        app.register_blueprint(court_bp)
+    except (ImportError, ModuleNotFoundError):
+        pass
+
     def limit_error(status, title, message):
         """Error for a refused request: JSON for API clients, a readable page for browsers."""
         if request.is_json or 'application/json' in request.headers.get('Accept', ''):

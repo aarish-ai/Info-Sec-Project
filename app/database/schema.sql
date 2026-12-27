@@ -36,6 +36,9 @@ CREATE TABLE IF NOT EXISTS media (
     auth_tag BLOB NOT NULL,
     registration_manifest TEXT NOT NULL,
     digital_signature BLOB NOT NULL,
+    court_signature BLOB,
+    court_signed_at TIMESTAMP,
+    cosign_status TEXT NOT NULL DEFAULT 'PENDING_COURT' CHECK(cosign_status IN ('PENDING_COURT', 'CO_SIGNED')),
     registration_timestamp TIMESTAMP DEFAULT CURRENT_TIMESTAMP
 );
 
@@ -49,6 +52,7 @@ CREATE TABLE IF NOT EXISTS verification_history (
     submitted_phash TEXT,
     hash_match INTEGER NOT NULL,
     signature_valid INTEGER NOT NULL,
+    court_signature_valid INTEGER NOT NULL DEFAULT 0,
     phash_distance INTEGER,
     overall_status TEXT NOT NULL,
     verification_timestamp TIMESTAMP DEFAULT CURRENT_TIMESTAMP
